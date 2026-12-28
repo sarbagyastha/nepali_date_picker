@@ -5,6 +5,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nepali_date_picker/docked_date_picker.dart';
+import 'package:nepali_date_picker/src/docked/month_grid.dart';
 
 Widget buildPicker({
   DateTime? initialDate,
@@ -49,6 +50,10 @@ Widget buildPicker({
 final Finder panel = find.byType(DockedDatePickerPanel);
 final Finder button = find.byIcon(Icons.calendar_today_outlined);
 
+DateTime? selectedDay(WidgetTester tester) {
+  return tester.widget<DockedMonthPicker>(find.byType(DockedMonthPicker)).selectedDate;
+}
+
 Future<void> openPanel(WidgetTester tester) async {
   await tester.tap(button);
   await tester.pumpAndSettle();
@@ -69,6 +74,98 @@ void main() {
       await openPanel(tester);
     }
     expect(find.text('Mar'), findsOneWidget);
+  });
+
+  testWidgets('the calendar follows the field while typing', (WidgetTester tester) async {
+    final dates = <DateTime>[];
+    await tester.pumpWidget(buildPicker(onDateChanged: dates.add));
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    expect(selectedDay(tester), DateTime(2026, 8, 17));
+
+    // The cursor is not at the end, and must stay where it is.
+    const value = TextEditingValue(
+      text: '3/4/2027',
+      selection: TextSelection.collapsed(offset: 1),
+    );
+    tester.testTextInput.updateEditingValue(value);
+    await tester.pumpAndSettle();
+    expect(find.text('Mar'), findsOneWidget);
+    expect(find.text('2027'), findsOneWidget);
+    expect(selectedDay(tester), DateTime(2027, 3, 4));
+    final EditableText field = tester.widget(find.byType(EditableText));
+    expect(field.controller.text, value.text);
+    expect(field.controller.selection, value.selection);
+    expect(dates, isEmpty);
+
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(dates, <DateTime>[DateTime(2027, 3, 4)]);
+    expect(find.text('03/04/2027'), findsOneWidget);
+  });
+
+  testWidgets('the calendar ignores text that is not a valid date', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      buildPicker(selectableDayPredicate: (DateTime date) => date.day != 13),
+    );
+    await openPanel(tester);
+    await tester.enterText(find.byType(TextField), '03/04/2027');
+    await tester.pumpAndSettle();
+    for (final text in <String>['', '03/', '03/05/202', 'nonsense', '01/01/2040', '05/13/2027']) {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pumpAndSettle();
+      expect(selectedDay(tester), DateTime(2027, 3, 4), reason: text);
+      expect(find.text('Mar'), findsOneWidget, reason: text);
+    }
+  });
+
+  testWidgets('typing the same date again replaces a day selected in the calendar', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(buildPicker());
+    await openPanel(tester);
+    await tester.enterText(find.byType(TextField), '03/04/2027');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('20'));
+    await tester.pumpAndSettle();
+    expect(selectedDay(tester), DateTime(2027, 3, 20));
+    await tester.enterText(find.byType(TextField), '03/04/202');
+    await tester.enterText(find.byType(TextField), '03/04/2027');
+    await tester.pumpAndSettle();
+    expect(selectedDay(tester), DateTime(2027, 3, 4));
+  });
+
+  testWidgets('canceling keeps the typed date but discards a selected day', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(buildPicker());
+    await openPanel(tester);
+    await tester.enterText(find.byType(TextField), '03/04/2027');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('20'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(panel, findsNothing);
+    expect(find.text('03/04/2027'), findsOneWidget);
+    await openPanel(tester);
+    expect(selectedDay(tester), DateTime(2027, 3, 4));
+  });
+
+  testWidgets('a typed date that is no longer in range is not selected', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(buildPicker());
+    await openPanel(tester);
+    await tester.enterText(find.byType(TextField), '03/04/2027');
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(buildPicker(lastDate: DateTime(2026, 12, 31)));
+    await tester.pumpAndSettle();
+    expect(selectedDay(tester), isNull);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await openPanel(tester);
+    expect(selectedDay(tester), DateTime(2026, 8, 17));
   });
 
   testWidgets('confirming replaces typed text', (WidgetTester tester) async {

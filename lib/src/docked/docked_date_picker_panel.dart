@@ -58,6 +58,7 @@ class DockedDatePickerPanel extends StatefulWidget {
     required this.firstDate,
     required this.lastDate,
     this.currentDate,
+    this.onChanged,
     required this.onConfirmed,
     this.onCanceled,
     this.selectableDayPredicate,
@@ -82,6 +83,9 @@ class DockedDatePickerPanel extends StatefulWidget {
   ///
   /// Defaults to the [CalendarDelegate.now] of the [calendarDelegate].
   final DateTime? currentDate;
+
+  /// Called when the user selects a day, before it is confirmed.
+  final ValueChanged<DateTime>? onChanged;
 
   /// Called with the selected day when the user taps the confirm button.
   final ValueChanged<DateTime> onConfirmed;
@@ -274,6 +278,7 @@ class _DockedDatePickerPanelState extends State<DockedDatePickerPanel> {
       _selectedDate = date;
       _monthAnchor = null;
     });
+    widget.onChanged?.call(date);
   }
 
   void _handleDisplayedMonthChanged(DateTime month) {

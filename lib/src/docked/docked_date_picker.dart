@@ -8,6 +8,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'docked_calendar_delegate.dart';
+import 'docked_date_field.dart';
 import 'docked_date_picker_panel.dart';
 
 // The space between the field and the panel.
@@ -29,9 +30,12 @@ const double _calendarButtonExtent = 52.0;
 /// button, the escape key, the back button, and a tap outside of the picker all
 /// close the calendar and discard the pending day.
 ///
-/// A typed date is used when the user submits the field, or when an enclosing
-/// [Form] is saved. As with [InputDatePickerFormField], an invalid date shows an
-/// error when the [Form] is validated.
+/// The calendar follows the field while the user types, and shows the last valid
+/// date that was typed. A typed date is used when the user submits the field or
+/// taps the confirm button, or when an enclosing [Form] is saved. Closing the
+/// calendar in another way keeps the typed text. As with
+/// [InputDatePickerFormField], an invalid date shows an error when the [Form] is
+/// validated.
 ///
 /// The colors, shapes and text styles can be changed with a [DatePickerTheme].
 ///
@@ -181,6 +185,13 @@ class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBinding
   // Replaced to show the date again when the field can't be updated in place.
   Key _fieldKey = UniqueKey();
   DateTime? _date;
+
+  // The valid date that was typed in the field but not submitted.
+  DateTime? _typedDate;
+
+  // The day selected in the calendar, which follows the typed date.
+  DateTime? _pendingDate;
+
   PointerDownEvent? _fieldPointerDown;
 
   FocusNode get _focusNode => widget.focusNode ?? (_internalFocusNode ??= FocusNode());
@@ -192,6 +203,7 @@ class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBinding
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _date = _convert(widget.initialDate);
+    _pendingDate = _date;
   }
 
   @override
@@ -207,7 +219,14 @@ class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBinding
     } else if (widget.calendarDelegate != oldWidget.calendarDelegate) {
       _date = _convert(_date);
     }
-    // InputDatePickerFormField compares its dates with operator==, which can't
+    if (!isSameInstant(_date, oldDate)) {
+      _typedDate = null;
+      _pendingDate = _date;
+    } else {
+      _typedDate = _convertInRange(_typedDate);
+      _pendingDate = _convertInRange(_pendingDate);
+    }
+    // DockedDateField compares its dates with operator==, which can't
     // tell the same day in two calendars apart.
     if (oldWidget.calendarDelegate.runtimeType != widget.calendarDelegate.runtimeType ||
         (isSameInstant(_date, oldDate) && !isSameDate(_date, oldDate))) {
@@ -236,8 +255,21 @@ class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBinding
     return date == null ? null : convertDate(widget.calendarDelegate, date);
   }
 
+  /// Converts [date] to the current calendar, or returns null if it can't be
+  /// picked anymore because the limits have changed.
+  DateTime? _convertInRange(DateTime? date) {
+    final DateTime? converted = _convert(date);
+    if (converted == null ||
+        converted.isBefore(_convert(widget.firstDate)!) ||
+        converted.isAfter(_convert(widget.lastDate)!)) {
+      return null;
+    }
+    return converted;
+  }
+
   void _resetField() {
     _fieldKey = UniqueKey();
+    _typedDate = null;
     if (!_focusNode.hasFocus) {
       return;
     }
@@ -264,7 +296,11 @@ class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBinding
       // Focus the button and not the field, which would open the keyboard.
       _buttonFocusNode.requestFocus();
     }
-    setState(_controller.hide);
+    setState(() {
+      _controller.hide();
+      // Discard a day that was only selected in the calendar.
+      _pendingDate = _typedDate ?? _date;
+    });
   }
 
   void _handleButtonPressed() {
@@ -279,9 +315,24 @@ class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBinding
     _open();
   }
 
+  void _handleTyped(DateTime? date) {
+    setState(() {
+      _typedDate = date;
+      // Keep the last valid date in the calendar while the text is incomplete.
+      _pendingDate = date ?? _pendingDate;
+    });
+  }
+
+  void _handleDaySelected(DateTime date) {
+    setState(() {
+      _pendingDate = date;
+    });
+  }
+
   void _handleConfirmed(DateTime date) {
     setState(() {
       _date = date;
+      _pendingDate = date;
       // Also replaces typed text if the date is still the same.
       _resetField();
     });
@@ -292,6 +343,8 @@ class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBinding
   void _handleSubmitted(DateTime date) {
     setState(() {
       _date = date;
+      _typedDate = null;
+      _pendingDate = date;
     });
     _close();
     widget.onDateChanged?.call(date);
@@ -299,7 +352,11 @@ class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBinding
 
   void _handleSaved(DateTime date) {
     setState(() {
+      if (!isSameInstant(date, _date)) {
+        _pendingDate = date;
+      }
       _date = date;
+      _typedDate = null;
     });
     widget.onDateSaved?.call(date);
   }
@@ -336,7 +393,7 @@ class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBinding
             child: InputDecorationTheme(
               data: InputDecorationTheme.of(context)
                   .copyWith(contentPadding: metrics.contentPadding),
-              child: InputDatePickerFormField(
+              child: DockedDateField(
                 key: _fieldKey,
                 focusNode: _focusNode,
                 calendarDelegate: widget.calendarDelegate,
@@ -344,6 +401,7 @@ class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBinding
                 firstDate: _convert(widget.firstDate)!,
                 lastDate: _convert(widget.lastDate)!,
                 selectableDayPredicate: widget.selectableDayPredicate,
+                onDateTyped: _handleTyped,
                 onDateSubmitted: _handleSubmitted,
                 onDateSaved: _handleSaved,
                 errorFormatText: widget.errorFormatText,
@@ -419,7 +477,7 @@ class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBinding
               child: TextFieldTapRegion(
                 child: DockedDatePickerPanel(
                   calendarDelegate: widget.calendarDelegate,
-                  initialDate: _date,
+                  initialDate: _pendingDate,
                   firstDate: widget.firstDate,
                   lastDate: widget.lastDate,
                   currentDate: widget.currentDate,
@@ -427,6 +485,7 @@ class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBinding
                   headerBuilder: widget.headerBuilder,
                   cancelText: widget.cancelText,
                   confirmText: widget.confirmText,
+                  onChanged: _handleDaySelected,
                   onConfirmed: _handleConfirmed,
                   onCanceled: _close,
                 ),
@@ -479,8 +538,6 @@ class _CloseAction extends DismissAction {
 }
 
 /// The size of the text field, needed to place the calendar button in it.
-///
-/// [InputDatePickerFormField] doesn't support a suffix icon.
 @immutable
 class _FieldMetrics {
   const _FieldMetrics({required this.contentPadding, required this.height});

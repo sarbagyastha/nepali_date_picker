@@ -56,6 +56,29 @@ Future<void> _tap(WidgetTester tester, String text) async {
 (int, int, int) _ymd(DateTime date) => (date.year, date.month, date.day);
 
 void main() {
+  testWidgets('the calendar follows typed BS and AD dates', (tester) async {
+    final dates = <NepaliDateTime>[];
+    await tester.pumpWidget(_app(_picker(onDateChanged: dates.add)));
+    await _open(tester);
+    await tester.enterText(find.byType(TextField), '2082-02-10');
+    await tester.pumpAndSettle();
+    expect(find.text('2082'), findsOneWidget);
+
+    // The pending day is kept, but the typed text is discarded.
+    await _tap(tester, 'AD');
+    expect(find.text('4/13/2024'), findsOneWidget);
+    expect(find.text('2025'), findsOneWidget);
+    expect(find.text('May'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '04/14/2024');
+    await tester.pumpAndSettle();
+    expect(find.text('2024'), findsOneWidget);
+    expect(find.text('Apr'), findsOneWidget);
+    expect(dates, isEmpty);
+    await _tap(tester, 'OK');
+    expect(dates.map(_ymd), [(2081, 1, 2)]);
+  });
+
   testWidgets('switches between BS and AD while it is open', (tester) async {
     final systems = <CalendarSystem>[];
     await tester.pumpWidget(
