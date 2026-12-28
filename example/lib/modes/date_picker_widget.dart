@@ -82,6 +82,7 @@ class _DatePickerWidgetState extends State<DatePickerWidget> {
                     firstDate: NepaliDateTime(1970, 2, 5),
                     lastDate: NepaliDateTime(2250, 11, 6),
                     initialDatePickerMode: .day,
+                    showCalendarSwitch: true,
                   );
                   if (newDateTime != null) {
                     if (context.mounted && _showTimerPicker) {

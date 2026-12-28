@@ -33,11 +33,37 @@ void main() {
       );
     });
 
+    test('parses Devanagari digits', () {
+      expect(
+        delegate.parseCompactDate('२०८१-०१-१५', sundayFirst),
+        NepaliDateTime(2081, 1, 15),
+      );
+      expect(delegate.parseCompactDate('२०८१-०१-३३', sundayFirst), isNull);
+    });
+
     test('rejects out-of-range days and bad formats', () {
       expect(delegate.parseCompactDate('2081-01-33', sundayFirst), isNull);
       expect(delegate.parseCompactDate('2081-1-5', sundayFirst), isNull);
       expect(delegate.parseCompactDate(null, sundayFirst), isNull);
     });
+  });
+
+  test('formatMonth', () {
+    expect(delegate.formatMonth(2081, 1, sundayFirst), 'Baishakh');
+    expect(
+      delegate.formatMonth(2081, 1, sundayFirst, abbreviated: true),
+      'Bai',
+    );
+  });
+
+  test('fromDateTime converts the day and drops the time', () {
+    for (final input in [
+      DateTime(2024, 4, 13, 15, 30),
+      NepaliDateTime(2081, 1, 1, 15, 30),
+    ]) {
+      final date = delegate.fromDateTime(input);
+      expect((date.year, date.month, date.day, date.hour), (2081, 1, 1, 0));
+    }
   });
 
   test('addMonthsToMonthDate rolls over years', () {

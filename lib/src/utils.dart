@@ -48,3 +48,31 @@ Language languageOf(BuildContext context, LanguageSource source) {
       return deviceLanguage();
   }
 }
+
+const _devanagariZero = 0x0966;
+
+/// Replaces the Devanagari digits in [input] with ASCII digits.
+String toAsciiDigits(String input) => input.replaceAllMapped(
+  RegExp('[०-९]'),
+  (match) => '${match[0]!.codeUnitAt(0) - _devanagariZero}',
+);
+
+/// Replaces the ASCII digits in [input] with Devanagari digits.
+String toDevanagariDigits(String input) => input.replaceAllMapped(
+  RegExp('[0-9]'),
+  (match) => String.fromCharCode(int.parse(match[0]!) + _devanagariZero),
+);
+
+/// The first day of the month of [date], or null if [date] is null.
+///
+/// Reads the fields of [date], so its time and time zone don't matter.
+NepaliDateTime? monthOf(NepaliDateTime? date) =>
+    date == null ? null : NepaliDateTime(date.year, date.month);
+
+/// Whether [a] and [b] are in the same month, or both null.
+bool isSameMonth(NepaliDateTime? a, NepaliDateTime? b) =>
+    a?.year == b?.year && a?.month == b?.month;
+
+/// The text that asks the user to select a month, which Material lacks.
+String selectMonthText(Language language) =>
+    language == .nepali ? 'महिना छान्नुहोस्' : 'Select month';

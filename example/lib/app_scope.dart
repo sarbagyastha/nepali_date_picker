@@ -10,6 +10,7 @@ class _AppModel(
   var Locale _locale,
   var Brightness _brightness,
   var Color _color,
+  var bool _expressive,
 ) extends ChangeNotifier {
   this {
     _updateLanguage();
@@ -39,6 +40,12 @@ class _AppModel(
   }
 
   ///
+  void toggleExpressive() {
+    _expressive = !_expressive;
+    notifyListeners();
+  }
+
+  ///
   bool get isNepali => _locale.languageCode == 'ne';
 
   ///
@@ -46,6 +53,9 @@ class _AppModel(
 
   ///
   Color get color => _color;
+
+  /// Whether the app opts into Material 3 Expressive.
+  bool get expressive => _expressive;
 
   void _updateLanguage() {
     NepaliUtils.defaultLanguage = _locale.languageCode == 'ne'
@@ -57,7 +67,7 @@ class _AppModel(
 ///
 class const AppScope({
   ///
-  required final Widget Function(BuildContext, Locale, Brightness, Color)
+  required final Widget Function(BuildContext, Locale, Brightness, Color, bool)
   builder,
 
   /// Defaults to the device locale.
@@ -68,6 +78,9 @@ class const AppScope({
 
   ///
   final Color defaultColor = Colors.teal,
+
+  /// Whether to start with Material 3 Expressive.
+  final bool defaultExpressive = false,
   super.key,
 }) extends StatefulWidget {
   ///
@@ -99,6 +112,7 @@ class _AppScopeState extends State<AppScope> {
       widget.defaultLocale ?? _deviceLocale(),
       widget.defaultBrightness,
       widget.defaultColor,
+      widget.defaultExpressive,
     );
   }
 
@@ -114,6 +128,7 @@ class _AppScopeState extends State<AppScope> {
             _model._locale,
             _model._brightness,
             _model._color,
+            _model._expressive,
           );
         },
       ),
@@ -133,6 +148,7 @@ class const _LocaleScope({required final _AppModel model, required super.child})
   bool updateShouldNotify(_LocaleScope old) {
     return model._locale != old.model._locale ||
         model._brightness != old.model._brightness ||
-        model._color != old.model._color;
+        model._color != old.model._color ||
+        model._expressive != old.model._expressive;
   }
 }
