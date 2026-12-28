@@ -133,7 +133,7 @@ DockedDatePicker(
 );
 ```
 
-> 💡 Switching the calendar discards text that was typed but not submitted. Wrap the picker in a `Form` to show errors for invalid dates.
+> 💡 Switching the calendar also converts a typed date. Text that isn't a valid date is discarded. Wrap the picker in a `Form` to show errors for invalid dates.
 
 ### 🧩 Inline calendar
 

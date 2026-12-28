@@ -62,7 +62,7 @@ void main() {
     await tester.tap(find.text('20'));
     await tester.pumpAndSettle();
     expect(dates, isEmpty);
-    expect(find.text('08/17/2026'), findsOneWidget);
+    expect(find.text('08/20/2026'), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(dates, <DateTime>[DateTime(2026, 8, 20)]);

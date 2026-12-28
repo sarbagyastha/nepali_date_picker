@@ -2,17 +2,15 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+// ignore_for_file: public_member_api_docs
+
 import 'package:material_ui/material_ui.dart';
 
-/// The text field of a docked date picker.
-///
-/// This behaves like [InputDatePickerFormField], but also reports the date while
-/// the user is typing, with [onDateTyped].
 class DockedDateField extends StatefulWidget {
-  /// Creates the text field of a docked date picker.
   const DockedDateField({
     super.key,
-    required this.initialDate,
+    required this.date,
+    required this.revision,
     required this.firstDate,
     required this.lastDate,
     required this.calendarDelegate,
@@ -28,48 +26,20 @@ class DockedDateField extends StatefulWidget {
     this.focusNode,
   });
 
-  /// The date shown at first.
-  ///
-  /// If this changes, the new date replaces the text.
-  final DateTime? initialDate;
-
-  /// The earliest valid date.
+  final DateTime? date;
+  final int revision;
   final DateTime firstDate;
-
-  /// The latest valid date.
   final DateTime lastDate;
-
-  /// Parses and formats the text.
   final CalendarDelegate<DateTime> calendarDelegate;
-
-  /// Called on each edit by the user, with null if the text is not a valid date.
   final ValueChanged<DateTime?> onDateTyped;
-
-  /// Called when the user submits a valid date.
   final ValueChanged<DateTime> onDateSubmitted;
-
-  /// Called when an enclosing [Form] is saved with a valid date.
   final ValueChanged<DateTime> onDateSaved;
-
-  /// Function to provide full control over which dates are valid.
   final SelectableDayPredicate? selectableDayPredicate;
-
-  /// The error text shown if the text is not a date.
   final String? errorFormatText;
-
-  /// The error text shown if the date is not valid.
   final String? errorInvalidText;
-
-  /// The hint text, which defaults to the date format.
   final String? fieldHintText;
-
-  /// The label text.
   final String? fieldLabelText;
-
-  /// Whether an empty field is valid.
   final bool acceptEmptyDate;
-
-  /// The focus node of the text field.
   final FocusNode? focusNode;
 
   @override
@@ -77,22 +47,21 @@ class DockedDateField extends StatefulWidget {
 }
 
 class _DockedDateFieldState extends State<DockedDateField> {
+  final GlobalKey<FormFieldState<String>> _formFieldKey = GlobalKey<FormFieldState<String>>();
   final TextEditingController _controller = TextEditingController();
   DateTime? _date;
 
-  // The text of [_date], used to tell whether the user has edited it.
   String _dateText = '';
 
   @override
   void initState() {
     super.initState();
-    _date = widget.initialDate;
+    _date = widget.date;
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // The format depends on the locale, but don't discard what the user typed.
     if (_controller.text == _dateText) {
       _showDate();
     }
@@ -101,12 +70,15 @@ class _DockedDateFieldState extends State<DockedDateField> {
   @override
   void didUpdateWidget(DockedDateField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialDate != oldWidget.initialDate) {
-      // The form field can't be updated during a build, so do it after the frame.
+    if (widget.revision != oldWidget.revision) {
       WidgetsBinding.instance.addPostFrameCallback((Duration _) {
         if (mounted) {
-          _date = widget.initialDate;
+          _date = widget.date;
           _showDate();
+          final FormFieldState<String>? formField = _formFieldKey.currentState;
+          if (formField != null && formField.hasError) {
+            formField.validate();
+          }
         }
       }, debugLabel: 'DockedDateField.update');
     }
@@ -123,7 +95,10 @@ class _DockedDateFieldState extends State<DockedDateField> {
     _dateText = date == null
         ? ''
         : widget.calendarDelegate.formatCompactDate(date, MaterialLocalizations.of(context));
-    _controller.value = TextEditingValue(text: _dateText);
+    _controller.value = TextEditingValue(
+      text: _dateText,
+      selection: TextSelection.collapsed(offset: _dateText.length),
+    );
   }
 
   DateTime? _parse(String? text) {
@@ -177,6 +152,7 @@ class _DockedDateFieldState extends State<DockedDateField> {
     return Semantics(
       container: true,
       child: TextFormField(
+        key: _formFieldKey,
         controller: _controller,
         focusNode: widget.focusNode,
         decoration: InputDecoration(

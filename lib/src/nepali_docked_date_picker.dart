@@ -105,8 +105,8 @@ class const NepaliDockedDatePickerHeaderDetails({
 /// )
 /// ```
 ///
-/// Switching the calendar keeps the selected day, but discards text that was
-/// typed and not submitted.
+/// Switching the calendar converts the selected day and a typed date, but
+/// discards typed text that is not a valid date.
 ///
 /// See also:
 ///

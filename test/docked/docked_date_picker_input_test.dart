@@ -83,7 +83,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(selectedDay(tester), DateTime(2026, 8, 17));
 
-    // The cursor is not at the end, and must stay where it is.
     const value = TextEditingValue(
       text: '3/4/2027',
       selection: TextSelection.collapsed(offset: 1),
@@ -150,6 +149,65 @@ void main() {
     expect(find.text('03/04/2027'), findsOneWidget);
     await openPanel(tester);
     expect(selectedDay(tester), DateTime(2027, 3, 4));
+  });
+
+  testWidgets('the field follows the calendar until it is canceled', (WidgetTester tester) async {
+    final dates = <DateTime>[];
+    await tester.pumpWidget(buildPicker(onDateChanged: dates.add));
+    await openPanel(tester);
+    for (final day in <String>['20', '21']) {
+      await tester.tap(find.text(day));
+      await tester.pumpAndSettle();
+      expect(find.text('08/$day/2026'), findsOneWidget);
+    }
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('08/17/2026'), findsOneWidget);
+    expect(dates, isEmpty);
+
+    await openPanel(tester);
+    await tester.tap(find.text('20'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(790.0, 590.0));
+    await tester.pumpAndSettle();
+    expect(panel, findsNothing);
+    expect(find.text('08/17/2026'), findsOneWidget);
+
+    await openPanel(tester);
+    await tester.tap(find.text('20'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('08/20/2026'), findsOneWidget);
+    expect(dates, <DateTime>[DateTime(2026, 8, 20)]);
+  });
+
+  testWidgets('selecting a day replaces invalid text and its error', (WidgetTester tester) async {
+    final formKey = GlobalKey<FormState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Form(
+            key: formKey,
+            child: DockedDatePicker(
+              initialDate: DateTime(2026, 8, 17),
+              firstDate: DateTime(2020),
+              lastDate: DateTime(2030),
+              errorFormatText: 'bad format',
+            ),
+          ),
+        ),
+      ),
+    );
+    await openPanel(tester);
+    await tester.enterText(find.byType(TextField), 'nonsense');
+    formKey.currentState!.validate();
+    await tester.pumpAndSettle();
+    expect(find.text('bad format'), findsOneWidget);
+    await tester.tap(find.text('17'));
+    await tester.pumpAndSettle();
+    expect(find.text('08/17/2026'), findsOneWidget);
+    expect(find.text('bad format'), findsNothing);
   });
 
   testWidgets('a typed date that is no longer in range is not selected', (

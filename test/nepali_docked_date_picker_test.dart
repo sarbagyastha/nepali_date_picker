@@ -64,9 +64,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2082'), findsOneWidget);
 
-    // The pending day is kept, but the typed text is discarded.
     await _tap(tester, 'AD');
-    expect(find.text('4/13/2024'), findsOneWidget);
+    expect(find.text('5/24/2025'), findsOneWidget);
     expect(find.text('2025'), findsOneWidget);
     expect(find.text('May'), findsOneWidget);
 
@@ -77,6 +76,59 @@ void main() {
     expect(dates, isEmpty);
     await _tap(tester, 'OK');
     expect(dates.map(_ymd), [(2081, 1, 2)]);
+  });
+
+  testWidgets('a typed date survives switching and closing', (tester) async {
+    final dates = <NepaliDateTime>[];
+    await tester.pumpWidget(_app(_picker(onDateChanged: dates.add)));
+    await _open(tester);
+    await tester.enterText(find.byType(TextField), '2082-02-10');
+    await tester.pumpAndSettle();
+    await _tap(tester, 'AD');
+    await _tap(tester, 'BS');
+    expect(find.text('2082-02-10'), findsOneWidget);
+    await _tap(tester, 'AD');
+    await _tap(tester, 'Cancel');
+    expect(_panel, findsNothing);
+    expect(find.text('5/24/2025'), findsOneWidget);
+    await _open(tester);
+    expect(find.text('May'), findsOneWidget);
+    expect(dates, isEmpty);
+    await _tap(tester, 'OK');
+    expect(dates.map(_ymd), [(2082, 2, 10)]);
+  });
+
+  testWidgets('a selected day stays in the field when switching', (tester) async {
+    await tester.pumpWidget(_app(_picker()));
+    await _open(tester);
+    await _tap(tester, '20');
+    expect(find.text('2081-01-20'), findsOneWidget);
+    await _tap(tester, 'AD');
+    expect(find.text('5/2/2024'), findsOneWidget);
+    await _tap(tester, 'Cancel');
+    expect(find.text('4/13/2024'), findsOneWidget);
+  });
+
+  testWidgets('switching discards text that is not a date', (tester) async {
+    await tester.pumpWidget(_app(_picker()));
+    await _open(tester);
+    await tester.enterText(find.byType(TextField), '2082-');
+    await tester.pumpAndSettle();
+    await _tap(tester, 'AD');
+    expect(find.text('4/13/2024'), findsOneWidget);
+  });
+
+  testWidgets('a new initialDate replaces text typed after switching', (tester) async {
+    await tester.pumpWidget(_app(_picker()));
+    await _open(tester);
+    await tester.enterText(find.byType(TextField), '2082-02-10');
+    await tester.pumpAndSettle();
+    await _tap(tester, 'AD');
+    await tester.enterText(find.byType(TextField), '6/1/2025');
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(_app(_picker(initialDate: NepaliDateTime(2082, 2, 10))));
+    await tester.pumpAndSettle();
+    expect(find.text('5/24/2025'), findsOneWidget);
   });
 
   testWidgets('switches between BS and AD while it is open', (tester) async {
@@ -107,7 +159,7 @@ void main() {
     await _tap(tester, '10');
     await _tap(tester, 'AD');
     expect(dates, isEmpty);
-    expect(find.text('4/13/2024'), findsOneWidget);
+    expect(find.text('4/22/2024'), findsOneWidget);
     await _tap(tester, 'OK');
     expect(find.text('4/22/2024'), findsOneWidget);
     expect(_ymd(dates.single), (2081, 1, 10));
