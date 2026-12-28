@@ -243,4 +243,14 @@ void main() {
     await _tap(tester, find.text('OK'));
     expect(find.text('5 false true'), findsOneWidget);
   });
+
+  testWidgets('changes the language in a form', (tester) async {
+    final month = NepaliDateTime(2081, 4);
+    await _pump(tester, initialMonth: month);
+    final english = _text(tester);
+    await _pump(tester, initialMonth: month, locale: const Locale('ne', 'NP'));
+    expect(tester.takeException(), isNull);
+    expect(_text(tester), isNot(english));
+    expect(_text(tester), contains('२०८१'));
+  });
 }

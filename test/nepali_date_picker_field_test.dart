@@ -300,6 +300,31 @@ void main() {
     expect(dates.map(_ymd), [(2081, 1, 1)]);
   });
 
+  for (final width in [400.0, 800.0]) {
+    testWidgets('changes the language in a form at width $width', (
+      tester,
+    ) async {
+      _resize(tester, width);
+      final formKey = GlobalKey<FormState>();
+      await _pump(tester, formKey: formKey, canType: true);
+      await _pump(
+        tester,
+        formKey: formKey,
+        canType: true,
+        locale: const Locale('ne', 'NP'),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('२०८१-०१-०१'), findsOneWidget);
+      expect(formKey.currentState!.validate(), isTrue);
+
+      // Text that is not submitted is kept.
+      await tester.enterText(_field, '2081-01');
+      await _pump(tester, formKey: formKey, canType: true);
+      expect(tester.takeException(), isNull);
+      expect(find.text('2081-01'), findsOneWidget);
+    });
+  }
+
   testWidgets('is localized in Nepali', (tester) async {
     _resize(tester, 400);
     await _pump(tester, locale: const Locale('ne', 'NP'));
