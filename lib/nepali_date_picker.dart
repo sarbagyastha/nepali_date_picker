@@ -10,5 +10,8 @@ export 'src/cupertino.dart';
 export 'src/language_source.dart';
 export 'src/material.dart';
 export 'src/nepali_calendar_delegate.dart';
-export 'src/nepali_docked_date_picker.dart';
+export 'src/nepali_date_picker_anchor.dart';
+export 'src/nepali_date_picker_field.dart';
+export 'src/nepali_docked_date_picker.dart'
+    hide nepaliDockedHeader, nepaliDockedPredicate;
 export 'src/overrides/date_range_picker.dart' show CalendarDateRangePicker;

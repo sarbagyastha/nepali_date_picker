@@ -1,6 +1,8 @@
 ## 9.1.0
 **Dec 28, 2026**
 - Adds `NepaliDockedDatePicker`, a Material 3 docked date picker that can switch between the Bikram Sambat and the Gregorian calendar.
+- Adds `NepaliDatePickerField`, a date field that opens a dialog on mobile screens and a docked calendar on desktop screens.
+- Adds `NepaliDatePickerAnchor`, which adds the same dialog and docked calendar to any widget, to build your own component.
 - The date field and the calendar of the docked picker follow each other while you type or select a day.
 - Adds `showCalendarSwitch`, `initialCalendarSystem` and `onCalendarSystemChanged` to `showNepaliDatePicker`, to switch between BS and AD in the header of the dialog.
 - Adds `CalendarSystemSwitch`, the BS/AD button, to use in a custom header.

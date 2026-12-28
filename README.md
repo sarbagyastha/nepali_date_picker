@@ -24,6 +24,7 @@
 | 🗓️ **Bikram Sambat calendar** | Full support from **1970 BS** to **2250 BS** |
 | 📱 **Three styles** | Material, Cupertino, and adaptive pickers |
 | 📌 **Docked picker** | A Material 3 date field with a dropdown calendar and a BS/AD switch |
+| 🖥️ **Adaptive date field** | Opens a dialog on mobile screens and a docked calendar on desktop screens |
 | 🎯 **Single & range selection** | Pick one date or a whole range, in a dialog or inline |
 | 🌐 **Localized** | English and Nepali (नेपाली), following the phone's locale by default |
 | 🕒 **Time zone aware** | "Today" follows the device, or Nepal time with one flag |
@@ -143,6 +144,46 @@ DockedDatePicker(
 ```
 
 > 💡 Switching the calendar also converts a typed date. Text that isn't a valid date is discarded. Wrap the picker in a `Form` to show errors for invalid dates.
+
+### 🖥️ Date field for mobile and desktop
+
+`NepaliDatePickerField` opens a dialog in windows narrower than 600 logical pixels, and a docked calendar in wider ones:
+
+```dart
+NepaliDatePickerField(
+  initialDate: NepaliDateTime.now(),
+  firstDate: NepaliDateTime(2070),
+  lastDate: NepaliDateTime(2090, 12, 30),
+  onDateChanged: (date) => print(date),
+);
+```
+
+| Parameter | Default | |
+|---|---|---|
+| `mode` | `.adaptive` | `.dialog` or `.docked` to always use one of them |
+| `dockedBreakpoint` | `600` | The window width from which the calendar is docked |
+| `canTypeInDialogMode` | `false` | `true` to type in the field on mobile, and open the dialog only with the calendar button |
+
+To build your own component, use `NepaliDatePickerAnchor`. It keeps the picked date, chooses between the dialog and the docked calendar, and opens and closes it. You only build the widget that the user taps:
+
+```dart
+NepaliDatePickerAnchor(
+  firstDate: NepaliDateTime(2070),
+  lastDate: NepaliDateTime(2090, 12, 30),
+  onDateChanged: (date) => print(date),
+  builder: (context, details) => FilledButton(
+    onPressed: details.toggle,
+    child: Text(
+      switch (details.date) {
+        null => 'Select a date',
+        final date => NepaliDateFormat.yMMMMd().format(date),
+      },
+    ),
+  ),
+);
+```
+
+It takes the same `mode` and `dockedBreakpoint`. To switch by platform instead of width, pass the `mode` yourself. The `details` also tell you the `calendarSystem`, and whether the calendar `isOpen` and `isDocked`.
 
 ### 🧩 Inline calendar
 

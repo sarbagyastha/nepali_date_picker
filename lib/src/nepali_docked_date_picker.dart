@@ -7,6 +7,7 @@ import 'package:nepali_utils/nepali_utils.dart';
 
 import 'calendar_system.dart';
 import 'docked/docked_date_picker.dart';
+import 'docked/docked_date_picker_panel.dart';
 import 'gregorian_delegate.dart';
 import 'language_source.dart';
 import 'nepali_calendar_delegate.dart';
@@ -157,27 +158,12 @@ class _NepaliDockedDatePickerState extends State<NepaliDockedDatePicker> {
     widget.onCalendarSystemChanged?.call(calendarSystem);
   }
 
-  Widget _buildHeader(NepaliDockedDatePickerHeaderDetails details) {
-    if (widget.headerBuilder case final builder?) {
-      return builder(context, details);
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: CalendarSystemSwitch(
-        value: details.calendarSystem,
-        onChanged: details.onCalendarSystemChanged,
-        languageSource: widget.languageSource,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final delegate = _nepaliDelegate;
     final initialDate = widget.initialDate;
     final onDateChanged = widget.onDateChanged;
     final onDateSaved = widget.onDateSaved;
-    final isSelectable = widget.selectableDayPredicate;
     final firstDate = delegate.dateOnly(widget.firstDate);
     final lastDate = delegate.dateOnly(widget.lastDate);
 
@@ -198,28 +184,19 @@ class _NepaliDockedDatePickerState extends State<NepaliDockedDatePicker> {
       onDateSaved: onDateSaved == null
           ? null
           : (date) => onDateSaved(delegate.fromDateTime(date)),
-      selectableDayPredicate: isSelectable == null
-          ? null
-          : (date) =>
-                // Dates outside of the range may not exist in Bikram Sambat.
-                date.microsecondsSinceEpoch >=
-                    firstDate.microsecondsSinceEpoch &&
-                date.microsecondsSinceEpoch <=
-                    lastDate.microsecondsSinceEpoch &&
-                isSelectable(delegate.fromDateTime(date)),
-      headerBuilder: widget.headerBuilder == null && !widget.showCalendarSwitch
-          ? null
-          : (context, details) => _buildHeader(
-              NepaliDockedDatePickerHeaderDetails(
-                calendarSystem: _calendarSystem,
-                onCalendarSystemChanged: _showCalendarSystem,
-                selectedDate: switch (details.selectedDate) {
-                  null => null,
-                  final date => delegate.fromDateTime(date),
-                },
-                displayedMonth: details.displayedMonth,
-              ),
-            ),
+      selectableDayPredicate: nepaliDockedPredicate(
+        delegate: delegate,
+        firstDate: firstDate,
+        lastDate: lastDate,
+        isSelectable: widget.selectableDayPredicate,
+      ),
+      headerBuilder: nepaliDockedHeader(
+        delegate: delegate,
+        calendarSystem: _calendarSystem,
+        onCalendarSystemChanged: _showCalendarSystem,
+        showCalendarSwitch: widget.showCalendarSwitch,
+        headerBuilder: widget.headerBuilder,
+      ),
       cancelText: widget.cancelText,
       confirmText: widget.confirmText,
       errorFormatText: widget.errorFormatText,
@@ -230,4 +207,54 @@ class _NepaliDockedDatePickerState extends State<NepaliDockedDatePicker> {
       focusNode: widget.focusNode,
     );
   }
+}
+
+/// Adapts [isSelectable] to a docked calendar that shows dates of either
+/// calendar system.
+SelectableDayPredicate? nepaliDockedPredicate({
+  required NepaliCalendarDelegate delegate,
+  required NepaliDateTime firstDate,
+  required NepaliDateTime lastDate,
+  required bool Function(NepaliDateTime date)? isSelectable,
+}) {
+  if (isSelectable == null) return null;
+  return (date) =>
+      // Dates outside of the range may not exist in Bikram Sambat.
+      date.microsecondsSinceEpoch >= firstDate.microsecondsSinceEpoch &&
+      date.microsecondsSinceEpoch <= lastDate.microsecondsSinceEpoch &&
+      isSelectable(delegate.fromDateTime(date));
+}
+
+/// Builds the header of a docked calendar, by default with a
+/// [CalendarSystemSwitch].
+DockedDatePickerHeaderBuilder? nepaliDockedHeader({
+  required NepaliCalendarDelegate delegate,
+  required CalendarSystem calendarSystem,
+  required ValueChanged<CalendarSystem> onCalendarSystemChanged,
+  required bool showCalendarSwitch,
+  required NepaliDockedDatePickerHeaderBuilder? headerBuilder,
+}) {
+  if (headerBuilder != null) {
+    return (context, details) => headerBuilder(
+      context,
+      NepaliDockedDatePickerHeaderDetails(
+        calendarSystem: calendarSystem,
+        onCalendarSystemChanged: onCalendarSystemChanged,
+        selectedDate: switch (details.selectedDate) {
+          null => null,
+          final date => delegate.fromDateTime(date),
+        },
+        displayedMonth: details.displayedMonth,
+      ),
+    );
+  }
+  if (!showCalendarSwitch) return null;
+  return (context, details) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+    child: CalendarSystemSwitch(
+      value: calendarSystem,
+      onChanged: onCalendarSystemChanged,
+      languageSource: delegate.languageSource,
+    ),
+  );
 }

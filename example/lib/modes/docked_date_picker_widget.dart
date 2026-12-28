@@ -24,6 +24,35 @@ class _DockedDatePickerWidgetState extends State<DockedDatePickerWidget> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        Text(
+          'Dialog on mobile, docked on desktop',
+          style: textTheme.titleMedium,
+        ),
+        const SizedBox(height: 16),
+        NepaliDatePickerField(
+          initialDate: _initialDate,
+          firstDate: NepaliDateTime(2070),
+          lastDate: NepaliDateTime(2090, 12, 30),
+        ),
+        const SizedBox(height: 32),
+        Text('Custom component', style: textTheme.titleMedium),
+        const SizedBox(height: 16),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: NepaliDatePickerAnchor(
+            firstDate: NepaliDateTime(2070),
+            lastDate: NepaliDateTime(2090, 12, 30),
+            builder: (context, details) => FilledButton.tonalIcon(
+              onPressed: details.toggle,
+              icon: const Icon(Icons.event),
+              label: Text(switch (details.date) {
+                null => 'Select a date',
+                final date => NepaliDateFormat.yMMMMd().format(date),
+              }),
+            ),
+          ),
+        ),
+        const SizedBox(height: 32),
         Text('Bikram Sambat and Gregorian', style: textTheme.titleMedium),
         const SizedBox(height: 16),
         NepaliDockedDatePicker(

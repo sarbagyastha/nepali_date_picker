@@ -24,6 +24,9 @@ class DockedDateField extends StatefulWidget {
     this.fieldLabelText,
     this.acceptEmptyDate = false,
     this.focusNode,
+    this.readOnly = false,
+    this.onTap,
+    this.suffixIcon,
   });
 
   final DateTime? date;
@@ -41,6 +44,9 @@ class DockedDateField extends StatefulWidget {
   final String? fieldLabelText;
   final bool acceptEmptyDate;
   final FocusNode? focusNode;
+  final bool readOnly;
+  final VoidCallback? onTap;
+  final Widget? suffixIcon;
 
   @override
   State<DockedDateField> createState() => _DockedDateFieldState();
@@ -155,9 +161,12 @@ class _DockedDateFieldState extends State<DockedDateField> {
         key: _formFieldKey,
         controller: _controller,
         focusNode: widget.focusNode,
+        readOnly: widget.readOnly,
+        onTap: widget.onTap,
         decoration: InputDecoration(
           hintText: widget.fieldHintText ?? widget.calendarDelegate.dateHelpText(localizations),
           labelText: widget.fieldLabelText ?? localizations.dateInputLabel,
+          suffixIcon: widget.suffixIcon,
         ).applyDefaults(inputTheme.merge(pickerInputTheme).copyWith(border: border)),
         keyboardType: TextInputType.datetime,
         inputFormatters: widget.calendarDelegate.keyboardInputFormatters(localizations),

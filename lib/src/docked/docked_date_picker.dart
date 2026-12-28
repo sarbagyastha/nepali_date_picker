@@ -10,12 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'docked_calendar_delegate.dart';
 import 'docked_date_field.dart';
 import 'docked_date_picker_panel.dart';
-
-// The space between the field and the panel.
-const double _panelGap = 4.0;
-
-// The minimum space between the panel and the edges of the overlay.
-const double _screenMargin = 8.0;
+import 'docked_panel_anchor.dart';
 
 // The width reserved in the field for the calendar button.
 const double _calendarButtonExtent = 52.0;
@@ -173,7 +168,7 @@ class DockedDatePicker extends StatefulWidget {
   State<DockedDatePicker> createState() => _DockedDatePickerState();
 }
 
-class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBindingObserver {
+class _DockedDatePickerState extends State<DockedDatePicker> {
   final OverlayPortalController _controller = OverlayPortalController();
   final FocusNode _panelFocusNode = FocusNode(
     debugLabel: 'Docked date picker panel',
@@ -202,7 +197,6 @@ class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBinding
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _date = _convert(widget.initialDate);
     _pendingDate = _date;
     _fieldDate = _date;
@@ -242,16 +236,7 @@ class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBinding
   }
 
   @override
-  void didChangeMetrics() {
-    // The space for the panel depends on the view insets, such as the keyboard.
-    if (_isOpen) {
-      setState(() {});
-    }
-  }
-
-  @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _panelFocusNode.dispose();
     _buttonFocusNode.dispose();
     _internalFocusNode?.dispose();
@@ -443,58 +428,20 @@ class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBinding
     );
   }
 
-  Widget _buildPanel(BuildContext context, OverlayChildLayoutInfo info) {
-    // The media query of this context can lack the insets that a Scaffold has
-    // already handled, but the panel can extend outside of that Scaffold.
-    final MediaQueryData? mediaQuery = Overlay.of(this.context).context
-        .getInheritedWidgetOfExactType<MediaQuery>()
-        ?.data;
-    final EdgeInsets padding = mediaQuery?.viewPadding ?? EdgeInsets.zero;
-    final EdgeInsets insets = mediaQuery?.viewInsets ?? EdgeInsets.zero;
-
-    return CustomSingleChildLayout(
-      delegate: _PanelLayoutDelegate(
-        fieldRect: MatrixUtils.transformRect(
-          info.childPaintTransform,
-          Offset.zero & info.childSize,
-        ),
-        padding: EdgeInsets.fromLTRB(
-          math.max(padding.left, insets.left) + _screenMargin,
-          math.max(padding.top, insets.top) + _screenMargin,
-          math.max(padding.right, insets.right) + _screenMargin,
-          math.max(padding.bottom, insets.bottom) + _screenMargin,
-        ),
-        textDirection: Directionality.of(this.context),
-      ),
-      child: FocusTraversalOrder(
-        order: const NumericFocusOrder(2),
-        child: FocusTraversalGroup(
-          child: Focus(
-            focusNode: _panelFocusNode,
-            child: TapRegion(
-              groupId: this,
-              onTapOutside: (PointerDownEvent _) => _close(),
-              // Keep the focus in the field when the user taps in the panel.
-              child: TextFieldTapRegion(
-                child: DockedDatePickerPanel(
-                  calendarDelegate: widget.calendarDelegate,
-                  initialDate: _pendingDate,
-                  firstDate: widget.firstDate,
-                  lastDate: widget.lastDate,
-                  currentDate: widget.currentDate,
-                  selectableDayPredicate: widget.selectableDayPredicate,
-                  headerBuilder: widget.headerBuilder,
-                  cancelText: widget.cancelText,
-                  confirmText: widget.confirmText,
-                  onChanged: _handleDaySelected,
-                  onConfirmed: _handleConfirmed,
-                  onCanceled: _close,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+  Widget _buildPanel(BuildContext context) {
+    return DockedDatePickerPanel(
+      calendarDelegate: widget.calendarDelegate,
+      initialDate: _pendingDate,
+      firstDate: widget.firstDate,
+      lastDate: widget.lastDate,
+      currentDate: widget.currentDate,
+      selectableDayPredicate: widget.selectableDayPredicate,
+      headerBuilder: widget.headerBuilder,
+      cancelText: widget.cancelText,
+      confirmText: widget.confirmText,
+      onChanged: _handleDaySelected,
+      onConfirmed: _handleConfirmed,
+      onCanceled: _close,
     );
   }
 
@@ -503,39 +450,14 @@ class _DockedDatePickerState extends State<DockedDatePicker> with WidgetsBinding
     assert(debugCheckHasMaterial(context));
     assert(debugCheckHasMaterialLocalizations(context));
     assert(debugCheckHasOverlay(context));
-    return PopScope<Object?>(
-      canPop: !_isOpen,
-      onPopInvokedWithResult: (bool didPop, Object? _) {
-        if (!didPop) {
-          _close();
-        }
-      },
-      child: Actions(
-        actions: <Type, Action<Intent>>{
-          // A disabled action would still hide the one of a dialog around the picker.
-          if (_isOpen) DismissIntent: _CloseAction(_close),
-        },
-        child: FocusTraversalGroup(
-          policy: OrderedTraversalPolicy(),
-          child: OverlayPortal.overlayChildLayoutBuilder(
-            controller: _controller,
-            overlayChildBuilder: _buildPanel,
-            child: TapRegion(groupId: this, child: _buildField(context)),
-          ),
-        ),
-      ),
+    return DockedPanelAnchor(
+      controller: _controller,
+      panelFocusNode: _panelFocusNode,
+      onClose: _close,
+      panelBuilder: _buildPanel,
+      child: _buildField(context),
     );
   }
-}
-
-/// Closes the panel, for example with the escape key.
-class _CloseAction extends DismissAction {
-  _CloseAction(this.close);
-
-  final VoidCallback close;
-
-  @override
-  void invoke(DismissIntent intent) => close();
 }
 
 /// The size of the text field, needed to place the calendar button in it.
@@ -605,54 +527,4 @@ class _FieldMetrics {
 
   final EdgeInsets contentPadding;
   final double height;
-}
-
-/// Places the panel below the field, or above it if there is not enough space.
-///
-/// If neither side has enough space, the panel is moved over the field.
-class _PanelLayoutDelegate extends SingleChildLayoutDelegate {
-  const _PanelLayoutDelegate({
-    required this.fieldRect,
-    required this.padding,
-    required this.textDirection,
-  });
-
-  final Rect fieldRect;
-  final EdgeInsets padding;
-  final TextDirection textDirection;
-
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
-    return constraints.loosen().deflate(padding);
-  }
-
-  @override
-  Offset getPositionForChild(Size size, Size childSize) {
-    final Rect area = padding.deflateRect(Offset.zero & size);
-    final double x = switch (textDirection) {
-      TextDirection.ltr => fieldRect.left,
-      TextDirection.rtl => fieldRect.right - childSize.width,
-    };
-    final double below = fieldRect.bottom + _panelGap;
-    final double above = fieldRect.top - _panelGap - childSize.height;
-    final double y;
-    if (below + childSize.height <= area.bottom) {
-      y = below;
-    } else if (above >= area.top) {
-      y = above;
-    } else {
-      y = area.bottom - childSize.height;
-    }
-    return Offset(
-      x.clamp(area.left, math.max(area.left, area.right - childSize.width)),
-      y.clamp(area.top, math.max(area.top, area.bottom - childSize.height)),
-    );
-  }
-
-  @override
-  bool shouldRelayout(_PanelLayoutDelegate oldDelegate) {
-    return fieldRect != oldDelegate.fieldRect ||
-        padding != oldDelegate.padding ||
-        textDirection != oldDelegate.textDirection;
-  }
 }
