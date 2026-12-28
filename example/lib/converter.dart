@@ -303,8 +303,8 @@ class _DateFieldState extends State<_DateField> {
   /// does.
   Future<void> _handleFocusChange(bool hasFocus) async {
     if (hasFocus) return;
-    // The field first has to discard a day that was not confirmed, which it
-    // does at the end of the frame.
+    // The field first has to show a day that was just picked, which it does at
+    // the end of the frame.
     await WidgetsBinding.instance.endOfFrame;
     final form = _formKey.currentState;
     if (form != null && form.validate()) form.save();
@@ -329,6 +329,7 @@ class _DateFieldState extends State<_DateField> {
           initialCalendarSystem: widget.calendarSystem,
           // Each field stays in its own calendar.
           showCalendarSwitch: false,
+          requireConfirmation: false,
           canTypeInDialogMode: true,
           fieldLabelText: widget.label,
           onDateChanged: _handleChanged,

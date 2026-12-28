@@ -5,6 +5,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nepali_date_picker/docked_date_picker.dart';
 import 'package:nepali_date_picker/nepali_date_picker.dart';
 import 'package:nepali_date_picker_example/dates.dart';
 import 'package:nepali_date_picker_example/widgets/code_view.dart';
@@ -159,7 +160,7 @@ void main() {
     });
   }
 
-  testWidgets('converts a day only once it is confirmed', (tester) async {
+  testWidgets('converts a day with a single tap', (tester) async {
     await pumpApp(tester);
     await submit(tester, bsField, '2080-01-15');
     await tester.pumpAndSettle();
@@ -167,24 +168,23 @@ void main() {
       of: find.byType(NepaliDatePickerField).first,
       matching: find.byIcon(Icons.calendar_today_outlined),
     );
+    final calendar = find.byType(DockedDatePickerPanel);
 
     await tap(tester, button);
-    await tester.tap(find.text('20').last);
-    await tester.pumpAndSettle();
-    expect(textOf(tester, bsField), '2080-01-20');
+    expect(calendar, findsOneWidget);
+    expect(find.text('OK'), findsNothing);
     // Outside of the calendar.
     await tester.tapAt(const Offset(20, 300));
-    FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
+    expect(calendar, findsNothing);
     expect(textOf(tester, bsField), '2080-01-15');
     expect(textOf(tester, adField), '4/28/2023');
-    expect(find.text('OK'), findsNothing);
 
     await tap(tester, button);
     await tester.tap(find.text('20').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    expect(calendar, findsNothing);
+    expect(textOf(tester, bsField), '2080-01-20');
     expect(textOf(tester, adField), '5/3/2023');
   });
 

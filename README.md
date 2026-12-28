@@ -130,6 +130,15 @@ NepaliDockedDatePicker(
 );
 ```
 
+By default, the user confirms the selected day with **OK**. Pass `requireConfirmation: false` to pick a day with a single tap, which also closes the calendar:
+
+```dart
+NepaliDockedDatePicker(
+  /* ... */
+  requireConfirmation: false,
+);
+```
+
 For a picker with only the Gregorian calendar, or another `CalendarDelegate`, use the separate import:
 
 ```dart
@@ -162,6 +171,7 @@ NepaliDatePickerField(
 |---|---|---|
 | `mode` | `.adaptive` | `.dialog` or `.docked` to always use one of them |
 | `dockedBreakpoint` | `600` | The window width from which the calendar is docked |
+| `requireConfirmation` | `true` | `false` to pick a day in the docked calendar with a single tap, without **OK**. The dialog always has the buttons |
 | `canTypeInDialogMode` | `false` | `true` to type in the field on mobile, and open the dialog only with the calendar button |
 
 To build your own component, use `NepaliDatePickerAnchor`. It keeps the picked date, chooses between the dialog and the docked calendar, and opens and closes it. You only build the widget that the user taps:
@@ -183,7 +193,7 @@ NepaliDatePickerAnchor(
 );
 ```
 
-It takes the same `mode` and `dockedBreakpoint`. To switch by platform instead of width, pass the `mode` yourself. The `details` also tell you the `calendarSystem`, and whether the calendar `isOpen` and `isDocked`.
+It takes the same `mode`, `dockedBreakpoint` and `requireConfirmation`. To switch by platform instead of width, pass the `mode` yourself. The `details` also tell you the `calendarSystem`, and whether the calendar `isOpen` and `isDocked`.
 
 ### 🗓️ Month picker
 
@@ -198,7 +208,7 @@ final month = await showNepaliMonthPicker(
 );
 ```
 
-`NepaliMonthPickerField` is a form field that opens a dialog on mobile and a docked panel on desktop, with the same `mode` and `dockedBreakpoint` as `NepaliDatePickerField`:
+`NepaliMonthPickerField` is a form field that opens a dialog on mobile and a docked panel on desktop, with the same `mode`, `dockedBreakpoint` and `requireConfirmation` as `NepaliDatePickerField`:
 
 ```dart
 NepaliMonthPickerField(

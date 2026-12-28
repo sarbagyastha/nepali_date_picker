@@ -39,7 +39,8 @@ enum _PanelMode { day, month, year }
 /// The calendar of a [DockedDatePicker], without the date field.
 ///
 /// Shows a month of days, with menus to change the month and the year. The
-/// selected day is only reported when the user confirms it.
+/// selected day is only picked when the user confirms it, unless
+/// [requireConfirmation] is false.
 ///
 /// This widget is rarely used directly. Consider using [DockedDatePicker], which
 /// shows it next to a date field.
@@ -64,6 +65,7 @@ class DockedDatePickerPanel extends StatefulWidget {
     this.selectableDayPredicate,
     this.calendarDelegate = const GregorianCalendarDelegate(),
     this.headerBuilder,
+    this.requireConfirmation = true,
     this.cancelText,
     this.confirmText,
   });
@@ -88,11 +90,15 @@ class DockedDatePickerPanel extends StatefulWidget {
   final ValueChanged<DateTime>? onChanged;
 
   /// Called with the selected day when the user taps the confirm button.
+  ///
+  /// If [requireConfirmation] is false, this is called when the user selects a
+  /// day, after [onChanged].
   final ValueChanged<DateTime> onConfirmed;
 
   /// Called when the user taps the cancel button.
   ///
-  /// The selection is reset to [initialDate] before this is called.
+  /// The selection is reset to [initialDate] before this is called. There is no
+  /// cancel button if [requireConfirmation] is false.
   final VoidCallback? onCanceled;
 
   /// Function to provide full control over which days can be selected.
@@ -108,6 +114,14 @@ class DockedDatePickerPanel extends StatefulWidget {
   ///
   /// If null, there is no header.
   final DockedDatePickerHeaderBuilder? headerBuilder;
+
+  /// Whether the user has to confirm the selected day.
+  ///
+  /// If false, there are no cancel and confirm buttons, and selecting a day
+  /// calls [onConfirmed] immediately.
+  ///
+  /// Defaults to true.
+  final bool requireConfirmation;
 
   /// The label of the cancel button.
   ///
@@ -279,6 +293,9 @@ class _DockedDatePickerPanelState extends State<DockedDatePickerPanel> {
       _monthAnchor = null;
     });
     widget.onChanged?.call(date);
+    if (!widget.requireConfirmation) {
+      widget.onConfirmed(date);
+    }
   }
 
   void _handleDisplayedMonthChanged(DateTime month) {
@@ -526,7 +543,10 @@ class _DockedDatePickerPanelState extends State<DockedDatePickerPanel> {
                     height: dockedMonthPickerHeight(context),
                     child: _buildBody(context, defaults),
                   ),
-                  _buildActions(context),
+                  if (widget.requireConfirmation)
+                    _buildActions(context)
+                  else
+                    const SizedBox(height: DockedDatePickerDefaults.bottomPadding),
                 ],
               ),
             ),

@@ -33,6 +33,7 @@ class _DateFieldDemoState extends State<DateFieldDemo> {
   bool _canType = false;
   bool _showCalendarSwitch = true;
   bool _customHeader = false;
+  bool _requireConfirmation = true;
   bool _disableSaturdays = false;
   bool _useForm = false;
 
@@ -88,6 +89,7 @@ class _DateFieldDemoState extends State<DateFieldDemo> {
         canTypeInDialogMode: _canType,
         showCalendarSwitch: _showCalendarSwitch,
         headerBuilder: headerBuilder,
+        requireConfirmation: _requireConfirmation,
         selectableDayPredicate: predicate,
         onDateChanged: _handleDateChanged,
       ),
@@ -98,6 +100,7 @@ class _DateFieldDemoState extends State<DateFieldDemo> {
         lastDate: _lastDate,
         showCalendarSwitch: _showCalendarSwitch,
         headerBuilder: headerBuilder,
+        requireConfirmation: _requireConfirmation,
         selectableDayPredicate: predicate,
         onDateChanged: _handleDateChanged,
       ),
@@ -110,6 +113,7 @@ class _DateFieldDemoState extends State<DateFieldDemo> {
           mode: _mode,
           showCalendarSwitch: _showCalendarSwitch,
           headerBuilder: headerBuilder,
+          requireConfirmation: _requireConfirmation,
           selectableDayPredicate: predicate,
           onDateChanged: _handleDateChanged,
           builder: (context, details) => FilledButton.icon(
@@ -128,6 +132,7 @@ class _DateFieldDemoState extends State<DateFieldDemo> {
         initialDate: initialDate?.toDateTime(),
         firstDate: DateTime(2014),
         lastDate: DateTime(2033, 12, 31),
+        requireConfirmation: _requireConfirmation,
         selectableDayPredicate: predicate,
         onDateChanged: _handleDateChanged,
       ),
@@ -161,6 +166,7 @@ class _DateFieldDemoState extends State<DateFieldDemo> {
                 'trailing': codeOf('CalendarSystemSwitch', {'value': 'details.calendarSystem', 'onChanged': 'details.onCalendarSystemChanged'}),
               })}'
             : null,
+        'requireConfirmation': _requireConfirmation ? null : 'false',
         'selectableDayPredicate': _disableSaturdays
             ? '(date) => date.weekday != $type.saturday'
             : null,
@@ -208,6 +214,12 @@ class _DateFieldDemoState extends State<DateFieldDemo> {
             value: _canType,
             onChanged: (value) => setState(() => _canType = value),
           ),
+        OptionSwitch(
+          title: 'Require confirmation',
+          subtitle: 'OK and Cancel in the docked calendar',
+          value: _requireConfirmation,
+          onChanged: (value) => setState(() => _requireConfirmation = value),
+        ),
         OptionSwitch(
           title: 'Disable Saturdays',
           value: _disableSaturdays,

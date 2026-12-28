@@ -27,6 +27,7 @@ Future<void> _pump(
   FormFieldValidator<NepaliDateTime>? validator,
   GlobalKey<FormState>? formKey,
   bool enabled = true,
+  bool requireConfirmation = true,
   Locale locale = const Locale('en', 'US'),
 }) async {
   await tester.pumpWidget(
@@ -48,6 +49,7 @@ Future<void> _pump(
                 currentMonth: NepaliDateTime(2081, 2),
                 mode: mode,
                 enabled: enabled,
+                requireConfirmation: requireConfirmation,
                 onMonthChanged: onMonthChanged,
                 onMonthSaved: onMonthSaved,
                 validator: validator,
@@ -252,5 +254,36 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(_text(tester), isNot(english));
     expect(_text(tester), contains('२०८१'));
+  });
+
+  testWidgets('only the docked panel can skip the confirmation', (
+    tester,
+  ) async {
+    _resize(tester, 800);
+    final picked = <NepaliDateTime>[];
+    await _pump(
+      tester,
+      initialMonth: NepaliDateTime(2081, 4),
+      onMonthChanged: picked.add,
+      requireConfirmation: false,
+    );
+    await _tap(tester, _field);
+    expect(find.text('OK'), findsNothing);
+    await _tap(tester, find.byIcon(Icons.chevron_right));
+    expect(_picker, findsOneWidget);
+    expect(picked, isEmpty);
+    await _tap(tester, find.text(_name(7)));
+    expect(_picker, findsNothing);
+    expect(picked.map(_ymd), [(2082, 7, 1)]);
+    expect(_text(tester), '${_name(7)} 2082');
+
+    _resize(tester, 400);
+    await tester.pumpAndSettle();
+    await _tap(tester, _field);
+    await _tap(tester, find.text(_name(8)));
+    expect(_dialog, findsOneWidget);
+    expect(picked, hasLength(1));
+    await _tap(tester, find.text('OK'));
+    expect(picked.map(_ymd), [(2082, 7, 1), (2082, 8, 1)]);
   });
 }

@@ -99,6 +99,15 @@ class const NepaliDatePickerField({
   /// Has no effect on the dialog. See [NepaliDockedDatePicker.headerBuilder].
   final NepaliDockedDatePickerHeaderBuilder? headerBuilder,
 
+  /// Whether the user has to confirm the day that is selected in the
+  /// docked calendar.
+  ///
+  /// If false, the docked calendar has no cancel and confirm buttons, and
+  /// selecting a day picks it and closes the docked calendar.
+  ///
+  /// Has no effect on the dialog.
+  final bool requireConfirmation = true,
+
   /// The text at the top of the dialog.
   final String? helpText,
 
@@ -268,6 +277,7 @@ class _NepaliDatePickerFieldState extends State<NepaliDatePickerField> {
       onCalendarSystemChanged: details.onCalendarSystemChanged,
       showCalendarSwitch: widget.showCalendarSwitch,
       headerBuilder: widget.headerBuilder,
+      requireConfirmation: widget.requireConfirmation,
       cancelText: widget.cancelText,
       confirmText: widget.confirmText,
       errorFormatText: widget.errorFormatText,
@@ -295,6 +305,7 @@ class _NepaliDatePickerFieldState extends State<NepaliDatePickerField> {
       initialCalendarSystem: widget.initialCalendarSystem,
       onCalendarSystemChanged: _handleCalendarSystemChanged,
       showCalendarSwitch: widget.showCalendarSwitch,
+      requireConfirmation: widget.requireConfirmation,
       helpText: widget.helpText,
       initialEntryMode: widget.initialEntryMode,
       cancelText: widget.cancelText,

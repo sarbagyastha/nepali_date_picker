@@ -28,6 +28,9 @@ class DockedDatePickerDefaults {
   /// The height of the row with the cancel and confirm buttons.
   static const double actionsHeight = 56.0;
 
+  /// The space at the bottom if there are no cancel and confirm buttons.
+  static const double bottomPadding = 12.0;
+
   /// The height of the month and year buttons.
   static const double menuButtonHeight = 40.0;
 

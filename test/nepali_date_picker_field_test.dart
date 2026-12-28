@@ -29,6 +29,7 @@ Future<void> _pump(
   ValueChanged<NepaliDateTime>? onDateSaved,
   ValueChanged<CalendarSystem>? onCalendarSystemChanged,
   bool Function(NepaliDateTime)? selectableDayPredicate,
+  bool requireConfirmation = true,
   GlobalKey<FormState>? formKey,
   Locale locale = const Locale('en', 'US'),
 }) async {
@@ -59,6 +60,7 @@ Future<void> _pump(
                 onDateSaved: onDateSaved,
                 onCalendarSystemChanged: onCalendarSystemChanged,
                 selectableDayPredicate: selectableDayPredicate,
+                requireConfirmation: requireConfirmation,
               ),
             ),
           ),
@@ -333,5 +335,28 @@ void main() {
     await _tap(tester, find.text('ई.सं.'));
     expect(find.text('२०२४-०४-१३'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('only the docked calendar can skip the confirmation', (
+    tester,
+  ) async {
+    _resize(tester, 800);
+    final dates = <NepaliDateTime>[];
+    await _pump(tester, onDateChanged: dates.add, requireConfirmation: false);
+    await _tap(tester, _button);
+    expect(find.text('OK'), findsNothing);
+    await _tap(tester, find.text('20'));
+    expect(_panel, findsNothing);
+    expect(dates.map(_ymd), [(2081, 1, 20)]);
+    expect(find.text('2081-01-20'), findsOneWidget);
+
+    _resize(tester, 400);
+    await tester.pumpAndSettle();
+    await _tap(tester, _button);
+    await _tap(tester, find.text('21'));
+    expect(_dialog, findsOneWidget);
+    expect(dates, hasLength(1));
+    await _tap(tester, find.text('OK'));
+    expect(dates.map(_ymd), [(2081, 1, 20), (2081, 1, 21)]);
   });
 }

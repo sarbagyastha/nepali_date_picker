@@ -29,6 +29,7 @@ class _MonthPickerDemoState extends State<MonthPickerDemo> {
 
   _Kind _kind = .dialog;
   NepaliDatePickerMode _mode = .adaptive;
+  bool _requireConfirmation = true;
   bool _disableFuture = false;
   bool _useNepalTime = false;
 
@@ -83,6 +84,7 @@ class _MonthPickerDemoState extends State<MonthPickerDemo> {
         firstMonth: _firstMonth,
         lastMonth: _lastMonth,
         mode: _mode,
+        requireConfirmation: _requireConfirmation,
         selectableMonthPredicate: predicate,
         useNepalTime: _useNepalTime,
         onMonthChanged: _handleMonthChanged,
@@ -94,6 +96,7 @@ class _MonthPickerDemoState extends State<MonthPickerDemo> {
           firstMonth: _firstMonth,
           lastMonth: _lastMonth,
           mode: _mode,
+          requireConfirmation: _requireConfirmation,
           selectableMonthPredicate: predicate,
           useNepalTime: _useNepalTime,
           onMonthChanged: _handleMonthChanged,
@@ -139,6 +142,9 @@ class _MonthPickerDemoState extends State<MonthPickerDemo> {
         'firstMonth': 'NepaliDateTime(2070)',
         'lastMonth': 'NepaliDateTime(2090, 12)',
         'mode': _hasMode && _mode != .adaptive ? '$_mode' : null,
+        'requireConfirmation': _hasMode && !_requireConfirmation
+            ? 'false'
+            : null,
         'selectableMonthPredicate': _disableFuture
             ? '(month) => !month.isAfter(NepaliDateTime.now())'
             : null,
@@ -179,6 +185,13 @@ class _MonthPickerDemoState extends State<MonthPickerDemo> {
           value: _useNepalTime,
           onChanged: (value) => _updateOptions(() => _useNepalTime = value),
         ),
+        if (_hasMode)
+          OptionSwitch(
+            title: 'Require confirmation',
+            subtitle: 'OK and Cancel in the docked panel',
+            value: _requireConfirmation,
+            onChanged: (value) => setState(() => _requireConfirmation = value),
+          ),
         if (_hasMode)
           OptionChoice(
             title: 'Mode',

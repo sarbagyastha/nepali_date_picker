@@ -24,6 +24,7 @@ Future<NepaliDatePickerAnchorDetails Function()> _pump(
   double dockedBreakpoint = kDockedDatePickerBreakpoint,
   ValueChanged<NepaliDateTime>? onDateChanged,
   bool Function(NepaliDateTime)? selectableDayPredicate,
+  bool requireConfirmation = true,
 }) async {
   late NepaliDatePickerAnchorDetails latest;
   await tester.pumpWidget(
@@ -40,6 +41,7 @@ Future<NepaliDatePickerAnchorDetails Function()> _pump(
             dockedBreakpoint: dockedBreakpoint,
             onDateChanged: onDateChanged,
             selectableDayPredicate: selectableDayPredicate,
+            requireConfirmation: requireConfirmation,
             builder: (context, details) {
               latest = details;
               return FilledButton(
@@ -252,5 +254,27 @@ void main() {
     await _tap(tester, find.text('OK'));
     expect(tester.takeException(), isNull);
     expect(dates, isEmpty);
+  });
+
+  testWidgets('only the docked calendar can skip the confirmation', (
+    tester,
+  ) async {
+    _resize(tester, 800);
+    final dates = <NepaliDateTime>[];
+    await _pump(tester, onDateChanged: dates.add, requireConfirmation: false);
+    await _tap(tester, _button);
+    expect(find.text('OK'), findsNothing);
+    await _tap(tester, find.text('20'));
+    expect(_panel, findsNothing);
+    expect(dates.map(_ymd), [(2081, 1, 20)]);
+
+    _resize(tester, 400);
+    await tester.pumpAndSettle();
+    await _tap(tester, _button);
+    await _tap(tester, find.text('21'));
+    expect(_dialog, findsOneWidget);
+    expect(dates, hasLength(1));
+    await _tap(tester, find.text('OK'));
+    expect(dates.map(_ymd), [(2081, 1, 20), (2081, 1, 21)]);
   });
 }

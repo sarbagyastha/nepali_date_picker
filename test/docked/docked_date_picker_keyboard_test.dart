@@ -19,6 +19,7 @@ Widget buildPicker({
   TextScaler textScaler = TextScaler.noScaling,
   AlignmentGeometry alignment = Alignment.topLeft,
   FocusNode? focusNode,
+  bool requireConfirmation = true,
 }) {
   return MaterialApp(
     theme: theme,
@@ -40,6 +41,7 @@ Widget buildPicker({
             selectableDayPredicate: selectableDayPredicate,
             headerBuilder: headerBuilder,
             focusNode: focusNode,
+            requireConfirmation: requireConfirmation,
           ),
         ),
       ),
@@ -154,6 +156,26 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(dates, <DateTime>[DateTime(2026, 8, 31)]);
+  });
+
+  testWidgets('enter picks the focused day without confirmation', (WidgetTester tester) async {
+    final dates = <DateTime>[];
+    await tester.pumpWidget(buildPicker(onDateChanged: dates.add, requireConfirmation: false));
+    await openPanel(tester);
+    for (var i = 0; i < 12 && !_isGridFocused(); i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+    expect(_isGridFocused(), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(dates, isEmpty);
+    expect(panel, findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(dates, <DateTime>[DateTime(2026, 8, 18)]);
+    expect(panel, findsNothing);
+    expect(Focus.of(tester.element(button)).hasFocus, isTrue);
   });
 }
 

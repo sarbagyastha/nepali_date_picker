@@ -18,6 +18,7 @@ Widget buildPicker({
   TextScaler textScaler = TextScaler.noScaling,
   AlignmentGeometry alignment = Alignment.topLeft,
   FocusNode? focusNode,
+  bool requireConfirmation = true,
 }) {
   return MaterialApp(
     theme: theme,
@@ -39,6 +40,7 @@ Widget buildPicker({
             selectableDayPredicate: selectableDayPredicate,
             headerBuilder: headerBuilder,
             focusNode: focusNode,
+            requireConfirmation: requireConfirmation,
           ),
         ),
       ),
@@ -218,5 +220,52 @@ void main() {
     await openPanel(tester);
     expect(find.text('Aug'), findsOneWidget);
     expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'OK')).onPressed, isNull);
+  });
+
+  testWidgets('a tap picks the day without confirmation', (WidgetTester tester) async {
+    final dates = <DateTime>[];
+    await tester.pumpWidget(buildPicker(onDateChanged: dates.add, requireConfirmation: false));
+    await openPanel(tester);
+    expect(find.text('OK'), findsNothing);
+    expect(find.text('Cancel'), findsNothing);
+    await tester.tap(find.text('20'));
+    await tester.pumpAndSettle();
+    expect(dates, <DateTime>[DateTime(2026, 8, 20)]);
+    expect(panel, findsNothing);
+    expect(find.text('08/20/2026'), findsOneWidget);
+
+    // The selected day can be picked again.
+    await openPanel(tester);
+    await tester.tap(find.text('20'));
+    await tester.pumpAndSettle();
+    expect(dates, <DateTime>[DateTime(2026, 8, 20), DateTime(2026, 8, 20)]);
+    expect(panel, findsNothing);
+  });
+
+  testWidgets('navigating and closing pick nothing without confirmation', (
+    WidgetTester tester,
+  ) async {
+    final dates = <DateTime>[];
+    await tester.pumpWidget(buildPicker(onDateChanged: dates.add, requireConfirmation: false));
+    await openPanel(tester);
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sep'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('October'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2026'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2027'));
+    await tester.pumpAndSettle();
+    expect(find.text('Oct'), findsOneWidget);
+    expect(find.text('2027'), findsOneWidget);
+    expect(panel, findsOneWidget);
+
+    await tester.tapAt(const Offset(780.0, 580.0));
+    await tester.pumpAndSettle();
+    expect(panel, findsNothing);
+    expect(dates, isEmpty);
+    expect(find.text('08/17/2026'), findsOneWidget);
   });
 }

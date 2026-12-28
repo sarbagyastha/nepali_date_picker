@@ -26,6 +26,9 @@ const double _calendarButtonExtent = 52.0;
 /// outside of the picker all close the calendar and discard the pending day. The
 /// field then shows the previous date again.
 ///
+/// If [requireConfirmation] is false, there are no confirm and cancel buttons.
+/// Selecting a day then picks it immediately and closes the calendar.
+///
 /// The calendar follows the field while the user types, and shows the last valid
 /// date that was typed. A typed date is used when the user submits the field or
 /// taps the confirm button, or when an enclosing [Form] is saved. Closing the
@@ -73,6 +76,7 @@ class DockedDatePicker extends StatefulWidget {
     this.selectableDayPredicate,
     this.calendarDelegate = const GregorianCalendarDelegate(),
     this.headerBuilder,
+    this.requireConfirmation = true,
     this.cancelText,
     this.confirmText,
     this.errorFormatText,
@@ -102,6 +106,8 @@ class DockedDatePicker extends StatefulWidget {
   /// Called when the user confirms a day in the calendar, or submits a valid
   /// date in the field.
   ///
+  /// If [requireConfirmation] is false, selecting a day confirms it.
+  ///
   /// The date belongs to the calendar of the [calendarDelegate].
   final ValueChanged<DateTime>? onDateChanged;
 
@@ -129,6 +135,14 @@ class DockedDatePicker extends StatefulWidget {
   /// The header must not open another overlay, such as a menu, because a tap in
   /// it counts as a tap outside of the picker.
   final DockedDatePickerHeaderBuilder? headerBuilder;
+
+  /// Whether the user has to confirm the day that is selected in the calendar.
+  ///
+  /// If false, the calendar has no cancel and confirm buttons, and selecting a
+  /// day picks it and closes the calendar.
+  ///
+  /// Defaults to true.
+  final bool requireConfirmation;
 
   /// The label of the cancel button.
   ///
@@ -437,6 +451,7 @@ class _DockedDatePickerState extends State<DockedDatePicker> {
       currentDate: widget.currentDate,
       selectableDayPredicate: widget.selectableDayPredicate,
       headerBuilder: widget.headerBuilder,
+      requireConfirmation: widget.requireConfirmation,
       cancelText: widget.cancelText,
       confirmText: widget.confirmText,
       onChanged: _handleDaySelected,
