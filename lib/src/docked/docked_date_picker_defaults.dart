@@ -56,12 +56,21 @@ class DockedDatePickerDefaults {
   /// The color of the previous and next buttons.
   Color get navigationButtonColor => _colors.onSurfaceVariant;
 
+  /// Whether text buttons use the Material 3 Expressive style.
+  bool get _useExpressiveButtons =>
+      _theme.useMaterial3 && TextButtonTheme.variantOf(context) == StyleVariant.material3Expressive;
+
   /// The style of the month and year buttons.
+  ///
+  /// With Material 3 Expressive the shape and the text style are left to
+  /// [TextButton], whose corners change while it is pressed. The size and the
+  /// padding are fixed in both styles, since the buttons share a narrow row.
   ButtonStyle get menuButtonStyle => TextButton.styleFrom(
     foregroundColor: _colors.onSurfaceVariant,
     disabledForegroundColor: _colors.onSurface.withValues(alpha: 0.38),
-    textStyle: _textTheme.labelLarge,
-    shape: const StadiumBorder(),
+    textStyle: _useExpressiveButtons ? null : _textTheme.labelLarge,
+    shape: _useExpressiveButtons ? null : const StadiumBorder(),
+    sizeVariant: _useExpressiveButtons ? ButtonSizeVariant.small : null,
     minimumSize: const Size(0.0, menuButtonHeight),
     padding: const EdgeInsetsDirectional.only(start: 8.0, end: 4.0),
     visualDensity: VisualDensity.standard,

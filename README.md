@@ -180,6 +180,22 @@ showNepaliDatePicker(/* ... */, useNepalTime: true);
 const NepaliCalendarDelegate(useNepalTime: true);
 ```
 
+### 🎨 Material 3 Expressive
+
+The buttons in the Material pickers follow your app's theme, so they use the Material 3 Expressive style when you opt in:
+
+```dart
+MaterialApp(
+  theme: ThemeData(
+    typography: Typography.material2025(),
+    textButtonTheme: const TextButtonThemeData(variant: StyleVariant.material3Expressive),
+    iconButtonTheme: const IconButtonThemeData(variant: StyleVariant.material3Expressive),
+  ),
+);
+```
+
+The calendar grid and the BS/AD switch keep the Material 3 style, since `material_ui` has no Expressive version of them yet. Expressive support in `material_ui` is still under development, so the look may change between its releases.
+
 ## 🔄 Converting dates
 
 ```dart

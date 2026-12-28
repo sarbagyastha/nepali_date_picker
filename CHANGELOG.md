@@ -4,6 +4,7 @@
 - Adds `CalendarSystemSwitch`, the BS/AD button, to use in a custom header.
 - Adds `DockedDatePicker` and `DockedDatePickerPanel` for the Gregorian or any other calendar, in `package:nepali_date_picker/docked_date_picker.dart`.
 - Adds `formatMonth` and `fromDateTime` to `NepaliCalendarDelegate`.
+- Supports the Material 3 Expressive button styles of `material_ui` in the Material pickers, including the month and year buttons of the docked picker. Opt in with the `variant` of your app's button themes.
 - Fixes `parseCompactDate` rejecting dates with Devanagari digits, such as the ones shown in the input mode of the date picker in Nepali.
 - Requires `material_ui` 1.14.0 and `cupertino_ui` 1.1.8.
 
