@@ -5,6 +5,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nepali_date_picker/nepali_date_picker.dart';
 
+import 'docked/docked_calendar_delegate.dart';
 import 'utils.dart';
 
 const _compactDatePattern = 'y-MM-dd';
@@ -55,7 +56,7 @@ class const NepaliCalendarDelegate({
 
   /// Where the formatting language is read from.
   final LanguageSource languageSource = .app,
-}) extends CalendarDelegate<NepaliDateTime> {
+}) extends CalendarDelegate<NepaliDateTime> implements DockedCalendarDelegate {
   @override
   NepaliDateTime now() =>
       useNepalTime ? NepaliDateTime.nepalNow() : NepaliDateTime.now();
@@ -143,6 +144,28 @@ class const NepaliCalendarDelegate({
     ).format(date);
   }
 
+  /// Formats the name of a Bikram Sambat month, without the year.
+  @override
+  String formatMonth(
+    int year,
+    int month,
+    MaterialLocalizations localizations, {
+    bool abbreviated = false,
+  }) {
+    return _pattern(
+      abbreviated ? 'MMM' : 'MMMM',
+      localizations,
+    ).format(NepaliDateTime.utc(year, month));
+  }
+
+  /// Returns the same day as [date] in the Bikram Sambat calendar, at midnight.
+  @override
+  NepaliDateTime fromDateTime(DateTime date) {
+    return dateOnly(
+      date is NepaliDateTime ? date : NepaliDateTime.fromDateTime(date),
+    );
+  }
+
   @override
   String formatMediumDate(
     NepaliDateTime date,
@@ -189,7 +212,8 @@ class const NepaliCalendarDelegate({
     MaterialLocalizations localizations,
   ) {
     if (inputString == null) return null;
-    final input = inputString.trim();
+    // The Nepali language formats dates with Devanagari digits.
+    final input = toAsciiDigits(inputString.trim());
     if (!_compactDateRegex.hasMatch(input)) return null;
 
     final date = NepaliDateTime.tryParse(input);

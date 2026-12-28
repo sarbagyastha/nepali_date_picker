@@ -48,3 +48,17 @@ Language languageOf(BuildContext context, LanguageSource source) {
       return deviceLanguage();
   }
 }
+
+const _devanagariZero = 0x0966;
+
+/// Replaces the Devanagari digits in [input] with ASCII digits.
+String toAsciiDigits(String input) => input.replaceAllMapped(
+  RegExp('[०-९]'),
+  (match) => '${match[0]!.codeUnitAt(0) - _devanagariZero}',
+);
+
+/// Replaces the ASCII digits in [input] with Devanagari digits.
+String toDevanagariDigits(String input) => input.replaceAllMapped(
+  RegExp('[0-9]'),
+  (match) => String.fromCharCode(int.parse(match[0]!) + _devanagariZero),
+);

@@ -23,6 +23,7 @@
 |---|---|
 | 🗓️ **Bikram Sambat calendar** | Full support from **1970 BS** to **2250 BS** |
 | 📱 **Three styles** | Material, Cupertino, and adaptive pickers |
+| 📌 **Docked picker** | A Material 3 date field with a dropdown calendar and a BS/AD switch |
 | 🎯 **Single & range selection** | Pick one date or a whole range, in a dialog or inline |
 | 🌐 **Localized** | English and Nepali (नेपाली), following the phone's locale by default |
 | 🕒 **Time zone aware** | "Today" follows the device, or Nepal time with one flag |
@@ -42,7 +43,7 @@ Add the package to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  nepali_date_picker: ^9.0.0
+  nepali_date_picker: ^9.1.0
 ```
 
 Then fetch it:
@@ -92,6 +93,47 @@ final date = await showAdaptiveDatePicker(
 ```
 
 > 💡 On iOS and macOS, `showAdaptiveDatePicker` supports years **2000 BS to 2099 BS**.
+
+### 📌 Docked (date field with a dropdown calendar)
+
+```dart
+NepaliDockedDatePicker(
+  initialDate: NepaliDateTime.now(),
+  firstDate: NepaliDateTime(2070),
+  lastDate: NepaliDateTime(2090, 12, 30),
+  onDateChanged: (date) => print(date),
+);
+```
+
+The user can switch between **BS** and **AD**. You always get a `NepaliDateTime`; call `toDateTime()` for the Gregorian date. Pass `showCalendarSwitch: false` to hide the switch, or build your own header:
+
+```dart
+NepaliDockedDatePicker(
+  /* ... */
+  headerBuilder: (context, details) => ListTile(
+    title: const Text('Select a date'),
+    trailing: CalendarSystemSwitch(
+      value: details.calendarSystem,
+      onChanged: details.onCalendarSystemChanged,
+    ),
+  ),
+);
+```
+
+For a picker with only the Gregorian calendar, or another `CalendarDelegate`, use the separate import:
+
+```dart
+import 'package:nepali_date_picker/docked_date_picker.dart';
+
+DockedDatePicker(
+  initialDate: DateTime.now(),
+  firstDate: DateTime(2020),
+  lastDate: DateTime(2030, 12, 31),
+  onDateChanged: (date) => print(date),
+);
+```
+
+> 💡 Switching the calendar discards text that was typed but not submitted. Wrap the picker in a `Form` to show errors for invalid dates.
 
 ### 🧩 Inline calendar
 

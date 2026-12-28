@@ -1,0 +1,119 @@
+// Copyright 2026 Sarbagya Dhaubanjar. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nepali_date_picker/docked_date_picker.dart';
+
+Widget buildPicker({
+  DateTime? initialDate,
+  DateTime? firstDate,
+  DateTime? lastDate,
+  ValueChanged<DateTime>? onDateChanged,
+  SelectableDayPredicate? selectableDayPredicate,
+  DockedDatePickerHeaderBuilder? headerBuilder,
+  ThemeData? theme,
+  TextDirection textDirection = TextDirection.ltr,
+  TextScaler textScaler = TextScaler.noScaling,
+  AlignmentGeometry alignment = Alignment.topLeft,
+  FocusNode? focusNode,
+}) {
+  return MaterialApp(
+    theme: theme,
+    builder: (BuildContext context, Widget? child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+      child: Directionality(textDirection: textDirection, child: child!),
+    ),
+    home: Scaffold(
+      body: Align(
+        alignment: alignment,
+        child: SizedBox(
+          width: 360.0,
+          child: DockedDatePicker(
+            initialDate: initialDate ?? DateTime(2026, 8, 17),
+            firstDate: firstDate ?? DateTime(2020),
+            lastDate: lastDate ?? DateTime(2030, 12, 31),
+            currentDate: DateTime(2026, 8, 5),
+            onDateChanged: onDateChanged,
+            selectableDayPredicate: selectableDayPredicate,
+            headerBuilder: headerBuilder,
+            focusNode: focusNode,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+final Finder panel = find.byType(DockedDatePickerPanel);
+final Finder button = find.byIcon(Icons.calendar_today_outlined);
+
+Future<void> openPanel(WidgetTester tester) async {
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('submitting a typed date reports it, and the calendar follows', (
+    WidgetTester tester,
+  ) async {
+    final dates = <DateTime>[];
+    await tester.pumpWidget(buildPicker(onDateChanged: dates.add));
+    await tester.tap(find.byType(TextField));
+    await tester.enterText(find.byType(TextField), '03/04/2027');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(dates, <DateTime>[DateTime(2027, 3, 4)]);
+    if (panel.evaluate().isEmpty) {
+      await openPanel(tester);
+    }
+    expect(find.text('Mar'), findsOneWidget);
+  });
+
+  testWidgets('confirming replaces typed text', (WidgetTester tester) async {
+    await tester.pumpWidget(buildPicker());
+    await tester.tap(find.byType(TextField));
+    await tester.enterText(find.byType(TextField), 'nonsense');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('nonsense'), findsNothing);
+    expect(find.text('08/17/2026'), findsOneWidget);
+  });
+
+  testWidgets('a form validates and saves the date', (WidgetTester tester) async {
+    final formKey = GlobalKey<FormState>();
+    final saved = <DateTime>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Form(
+            key: formKey,
+            child: DockedDatePicker(
+              firstDate: DateTime(2020),
+              lastDate: DateTime(2030),
+              errorFormatText: 'bad format',
+              errorInvalidText: 'out of range',
+              onDateSaved: saved.add,
+            ),
+          ),
+        ),
+      ),
+    );
+    final double buttonTop = tester.getTopLeft(button).dy;
+    await tester.enterText(find.byType(TextField), 'nonsense');
+    expect(formKey.currentState!.validate(), isFalse);
+    await tester.pumpAndSettle();
+    expect(find.text('bad format'), findsOneWidget);
+    expect(tester.getTopLeft(button).dy, buttonTop);
+    await tester.enterText(find.byType(TextField), '01/01/2040');
+    expect(formKey.currentState!.validate(), isFalse);
+    await tester.pumpAndSettle();
+    expect(find.text('out of range'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '01/02/2025');
+    expect(formKey.currentState!.validate(), isTrue);
+    formKey.currentState!.save();
+    expect(saved, <DateTime>[DateTime(2025, 1, 2)]);
+  });
+}
