@@ -14,4 +14,7 @@ export 'src/nepali_date_picker_anchor.dart';
 export 'src/nepali_date_picker_field.dart';
 export 'src/nepali_docked_date_picker.dart'
     hide nepaliDockedHeader, nepaliDockedPredicate;
+export 'src/nepali_month_picker.dart';
+export 'src/nepali_month_picker_anchor.dart';
+export 'src/nepali_month_picker_field.dart';
 export 'src/overrides/date_range_picker.dart' show CalendarDateRangePicker;

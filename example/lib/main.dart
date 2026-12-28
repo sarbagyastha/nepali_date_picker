@@ -12,6 +12,7 @@ import 'modes/date_converter_widget.dart';
 import 'modes/date_picker_widget.dart';
 import 'modes/date_range_picker_widget.dart';
 import 'modes/docked_date_picker_widget.dart';
+import 'modes/month_picker_widget.dart';
 
 void main() => runApp(MyApp());
 
@@ -74,7 +75,7 @@ class const HomePage({super.key}) extends StatelessWidget {
     final appScope = AppScope.of(context);
 
     return DefaultTabController(
-      length: 6,
+      length: 7,
       child: Scaffold(
         appBar: AppBar(
           title: Text('Nepali Date'),
@@ -84,6 +85,7 @@ class const HomePage({super.key}) extends StatelessWidget {
               Tab(text: 'Converter'),
               Tab(text: 'Date Picker'),
               Tab(text: 'Docked'),
+              Tab(text: 'Month Picker'),
               Tab(text: 'Calendar'),
               Tab(text: 'Date Range Picker'),
               Tab(text: 'Calendar Range'),
@@ -140,6 +142,7 @@ class const HomePage({super.key}) extends StatelessWidget {
                     DateConverterWidget(),
                     DatePickerWidget(),
                     DockedDatePickerWidget(),
+                    MonthPickerWidget(),
                     CalendarDatePickerWidget(),
                     DateRangePickerWidget(),
                     CalendarDateRangePickerWidget(),

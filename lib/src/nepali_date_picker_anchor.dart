@@ -8,10 +8,10 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:nepali_utils/nepali_utils.dart';
 
+import 'adaptive_picker_anchor.dart';
 import 'calendar_system.dart';
 import 'docked/docked_calendar_delegate.dart';
 import 'docked/docked_date_picker_panel.dart';
-import 'docked/docked_panel_anchor.dart';
 import 'gregorian_delegate.dart';
 import 'language_source.dart';
 import 'material.dart';
@@ -189,20 +189,8 @@ class const NepaliDatePickerAnchor({
 }
 
 class _NepaliDatePickerAnchorState extends State<NepaliDatePickerAnchor> {
-  final OverlayPortalController _controller = OverlayPortalController();
-  final FocusNode _childFocusNode = FocusNode(
-    debugLabel: 'Date picker anchor',
-    skipTraversal: true,
-  );
-  final FocusNode _panelFocusNode = FocusNode(
-    debugLabel: 'Date picker anchor panel',
-    canRequestFocus: false,
-    skipTraversal: true,
-  );
-
   late CalendarSystem _calendarSystem = widget.initialCalendarSystem;
   late NepaliDateTime? _date = widget.initialDate;
-  bool _isDialogOpen = false;
 
   NepaliCalendarDelegate get _nepaliDelegate => NepaliCalendarDelegate(
     useNepalTime: widget.useNepalTime,
@@ -217,13 +205,6 @@ class _NepaliDatePickerAnchorState extends State<NepaliDatePickerAnchor> {
     }
   }
 
-  @override
-  void dispose() {
-    _childFocusNode.dispose();
-    _panelFocusNode.dispose();
-    super.dispose();
-  }
-
   void _handleDateChanged(NepaliDateTime date) {
     setState(() => _date = date);
     widget.onDateChanged?.call(date);
@@ -236,65 +217,35 @@ class _NepaliDatePickerAnchorState extends State<NepaliDatePickerAnchor> {
     widget.onCalendarSystemChanged?.call(calendarSystem);
   }
 
-  void _toggle({required bool isDocked}) {
-    if (!isDocked) {
-      _openDialog();
-    } else if (_controller.isShowing) {
-      _closePanel();
-    } else {
-      // Tapping a button doesn't focus it, but the escape key needs a focus.
-      if (!_childFocusNode.hasFocus) _childFocusNode.requestFocus();
-      setState(_controller.show);
-    }
-  }
-
-  void _closePanel() {
-    if (!mounted || !_controller.isShowing) return;
-    if (_panelFocusNode.hasFocus) {
-      final target = _childFocusNode.traversalDescendants.firstOrNull;
-      (target ?? _childFocusNode).requestFocus();
-    }
-    setState(_controller.hide);
-  }
-
-  Future<void> _openDialog() async {
-    if (_isDialogOpen) return;
-    setState(() => _isDialogOpen = true);
-
+  Future<NepaliDateTime?> _showDialog() {
     final delegate = _nepaliDelegate;
     final isSelectable = widget.selectableDayPredicate;
-    final NepaliDateTime? date;
-    try {
-      date = await showNepaliDatePicker(
-        context: context,
-        initialDate: _date,
-        firstDate: widget.firstDate,
-        lastDate: widget.lastDate,
-        currentDate: widget.currentDate,
-        selectableDayPredicate: isSelectable == null
-            ? null
-            : (date) => isSelectable(delegate.fromDateTime(date)),
-        initialEntryMode: widget.initialEntryMode,
-        helpText: widget.helpText,
-        cancelText: widget.cancelText,
-        confirmText: widget.confirmText,
-        errorFormatText: widget.errorFormatText,
-        errorInvalidText: widget.errorInvalidText,
-        fieldHintText: widget.fieldHintText,
-        fieldLabelText: widget.fieldLabelText,
-        useNepalTime: widget.useNepalTime,
-        languageSource: widget.languageSource,
-        showCalendarSwitch: widget.showCalendarSwitch,
-        initialCalendarSystem: _calendarSystem,
-        onCalendarSystemChanged: _handleCalendarSystemChanged,
-      );
-    } finally {
-      if (mounted) setState(() => _isDialogOpen = false);
-    }
-    if (date != null && mounted) _handleDateChanged(date);
+    return showNepaliDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: widget.firstDate,
+      lastDate: widget.lastDate,
+      currentDate: widget.currentDate,
+      selectableDayPredicate: isSelectable == null
+          ? null
+          : (date) => isSelectable(delegate.fromDateTime(date)),
+      initialEntryMode: widget.initialEntryMode,
+      helpText: widget.helpText,
+      cancelText: widget.cancelText,
+      confirmText: widget.confirmText,
+      errorFormatText: widget.errorFormatText,
+      errorInvalidText: widget.errorInvalidText,
+      fieldHintText: widget.fieldHintText,
+      fieldLabelText: widget.fieldLabelText,
+      useNepalTime: widget.useNepalTime,
+      languageSource: widget.languageSource,
+      showCalendarSwitch: widget.showCalendarSwitch,
+      initialCalendarSystem: _calendarSystem,
+      onCalendarSystemChanged: _handleCalendarSystemChanged,
+    );
   }
 
-  Widget _buildPanel(BuildContext context) {
+  Widget _buildPanel(BuildContext context, VoidCallback close) {
     final delegate = _nepaliDelegate;
     // The dates are passed at midnight in Bikram Sambat. A date in Nepal time
     // could otherwise be on another day after converting it to local time.
@@ -327,48 +278,30 @@ class _NepaliDatePickerAnchorState extends State<NepaliDatePickerAnchor> {
       cancelText: widget.cancelText,
       confirmText: widget.confirmText,
       onConfirmed: (date) {
-        _closePanel();
+        close();
         _handleDateChanged(delegate.fromDateTime(date));
       },
-      onCanceled: _closePanel,
+      onCanceled: close,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDocked = switch (widget.mode) {
-      .adaptive => MediaQuery.sizeOf(context).width >= widget.dockedBreakpoint,
-      .dialog => false,
-      .docked => true,
-    };
-    if (!isDocked && _controller.isShowing) {
-      // An overlay can't be hidden during a build.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _closePanel());
-    }
-
-    return DockedPanelAnchor(
-      controller: _controller,
-      panelFocusNode: _panelFocusNode,
-      onClose: _closePanel,
-      panelBuilder: (context) =>
-          isDocked ? _buildPanel(context) : const SizedBox.shrink(),
-      child: FocusTraversalOrder(
-        order: const NumericFocusOrder(0),
-        child: Focus(
-          focusNode: _childFocusNode,
-          child: Builder(
-            builder: (context) => widget.builder(
-              context,
-              NepaliDatePickerAnchorDetails(
-                date: _date,
-                calendarSystem: _calendarSystem,
-                onCalendarSystemChanged: _handleCalendarSystemChanged,
-                isDocked: isDocked,
-                isOpen: isDocked ? _controller.isShowing : _isDialogOpen,
-                toggle: () => _toggle(isDocked: isDocked),
-              ),
-            ),
-          ),
+    return AdaptivePickerAnchor<NepaliDateTime>(
+      mode: widget.mode,
+      dockedBreakpoint: widget.dockedBreakpoint,
+      showPickerDialog: _showDialog,
+      onDialogPicked: _handleDateChanged,
+      panelBuilder: _buildPanel,
+      builder: (context, state) => widget.builder(
+        context,
+        NepaliDatePickerAnchorDetails(
+          date: _date,
+          calendarSystem: _calendarSystem,
+          onCalendarSystemChanged: _handleCalendarSystemChanged,
+          isDocked: state.isDocked,
+          isOpen: state.isOpen,
+          toggle: state.toggle,
         ),
       ),
     );

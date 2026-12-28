@@ -2,6 +2,10 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+/// @docImport 'nepali_month_picker.dart';
+/// @docImport 'nepali_month_picker_field.dart';
+library;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:nepali_utils/nepali_utils.dart';
 
@@ -9,6 +13,8 @@ import 'calendar_system.dart';
 import 'language_source.dart';
 import 'nepali_calendar_delegate.dart';
 import 'overrides/date_picker_dialog.dart';
+import 'overrides/month_picker_dialog.dart';
+import 'utils.dart';
 
 /// Shows a dialog containing a Material Design date picker
 /// with Bikram Sambat Calendar.
@@ -269,5 +275,103 @@ Future<DateTimeRange<NepaliDateTime>?> showNepaliDateRangePicker({
   return DateTimeRange(
     start: dateRange.start as NepaliDateTime,
     end: dateRange.end as NepaliDateTime,
+  );
+}
+
+/// Shows a dialog containing a Material Design month picker with Bikram Sambat
+/// Calendar.
+///
+/// The returned [Future] resolves to the first day of the month selected by the
+/// user when the user confirms the dialog. If the user cancels the dialog, null
+/// is returned.
+///
+/// Only the year and the month of the given dates are used, so the whole months
+/// of [firstMonth] and [lastMonth] can be selected.
+///
+/// See also:
+///
+///  * [NepaliMonthPicker], to show the months without a dialog.
+///  * [NepaliMonthPickerField], a field that opens this dialog on mobile
+///    screens.
+Future<NepaliDateTime?> showNepaliMonthPicker({
+  required BuildContext context,
+  required NepaliDateTime firstMonth,
+  required NepaliDateTime lastMonth,
+  NepaliDateTime? initialMonth,
+
+  /// The month to highlight. Defaults to the month of today.
+  NepaliDateTime? currentMonth,
+
+  /// Decides which months can be selected.
+  bool Function(NepaliDateTime month)? selectableMonthPredicate,
+  String? helpText,
+  String? cancelText,
+  String? confirmText,
+  Locale? locale,
+  bool barrierDismissible = true,
+  Color? barrierColor,
+  String? barrierLabel,
+  bool useRootNavigator = true,
+  RouteSettings? routeSettings,
+  TextDirection? textDirection,
+  TransitionBuilder? builder,
+  Offset? anchorPoint,
+
+  /// Whether "today" is the current date in Nepal instead of on the device.
+  bool useNepalTime = false,
+
+  /// Where the picker's language is read from.
+  LanguageSource languageSource = .app,
+}) async {
+  final first = monthOf(firstMonth)!;
+  final last = monthOf(lastMonth)!;
+  final initial = monthOf(initialMonth);
+  assert(
+    !last.isBefore(first),
+    'lastMonth $lastMonth must be on or after firstMonth $firstMonth.',
+  );
+  assert(
+    initial == null || !initial.isBefore(first) && !initial.isAfter(last),
+    'initialMonth $initialMonth must be between firstMonth $firstMonth and '
+    'lastMonth $lastMonth.',
+  );
+  assert(
+    initial == null || (selectableMonthPredicate?.call(initial) ?? true),
+    'Provided initialMonth $initialMonth must satisfy provided '
+    'selectableMonthPredicate.',
+  );
+
+  Widget dialog = NepaliMonthPickerDialog(
+    initialMonth: initial,
+    firstMonth: first,
+    lastMonth: last,
+    currentMonth: currentMonth,
+    selectableMonthPredicate: selectableMonthPredicate,
+    helpText: helpText,
+    cancelText: cancelText,
+    confirmText: confirmText,
+    useNepalTime: useNepalTime,
+    languageSource: languageSource,
+  );
+  if (textDirection != null) {
+    dialog = Directionality(textDirection: textDirection, child: dialog);
+  }
+  if (locale ?? DatePickerTheme.of(context).locale case final locale?) {
+    dialog = Localizations.override(
+      context: context,
+      locale: locale,
+      child: dialog,
+    );
+  }
+
+  return showDialog<NepaliDateTime>(
+    context: context,
+    barrierDismissible: barrierDismissible,
+    barrierColor: barrierColor,
+    barrierLabel: barrierLabel,
+    useRootNavigator: useRootNavigator,
+    routeSettings: routeSettings,
+    builder: (context) => builder?.call(context, dialog) ?? dialog,
+    anchorPoint: anchorPoint,
   );
 }

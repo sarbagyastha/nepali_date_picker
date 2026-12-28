@@ -124,6 +124,10 @@ class const NepaliCalendarDelegate({
   @override
   String formatYear(int year, MaterialLocalizations localizations) {
     final language = _getLanguage(localizations);
+    if (year < NepaliDateTime.minYear || year > NepaliDateTime.maxYear) {
+      // A YearPicker with a short range also shows the years around it.
+      return language == .nepali ? toDevanagariDigits('$year') : '$year';
+    }
     return _formatter(
       'y',
       language,

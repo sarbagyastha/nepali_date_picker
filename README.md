@@ -185,6 +185,32 @@ NepaliDatePickerAnchor(
 
 It takes the same `mode` and `dockedBreakpoint`. To switch by platform instead of width, pass the `mode` yourself. The `details` also tell you the `calendarSystem`, and whether the calendar `isOpen` and `isDocked`.
 
+### 🗓️ Month picker
+
+Pick only a month and a year, for example for a billing period. You get a `NepaliDateTime` on the first day of the month:
+
+```dart
+final month = await showNepaliMonthPicker(
+  context: context,
+  initialMonth: NepaliDateTime.now(),
+  firstMonth: NepaliDateTime(2070),
+  lastMonth: NepaliDateTime(2090, 12),
+);
+```
+
+`NepaliMonthPickerField` is a form field that opens a dialog on mobile and a docked panel on desktop, with the same `mode` and `dockedBreakpoint` as `NepaliDatePickerField`:
+
+```dart
+NepaliMonthPickerField(
+  firstMonth: NepaliDateTime(2070),
+  lastMonth: NepaliDateTime(2090, 12),
+  validator: (month) => month == null ? 'Select a month' : null,
+  onMonthChanged: (month) => print(month),
+);
+```
+
+Use `NepaliMonthPicker` to show the months directly in your page, or `NepaliMonthPickerAnchor` to open the picker from your own widget. Pass a `selectableMonthPredicate` to any of them to disable some months.
+
 ### 🧩 Inline calendar
 
 Plug `NepaliCalendarDelegate` into Flutter's own calendar widgets:
