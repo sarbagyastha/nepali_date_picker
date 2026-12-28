@@ -338,19 +338,22 @@ class _NepaliDatePickerDialogState extends State<NepaliDatePickerDialog> {
         pickerTheme.headerForegroundColor ?? defaults.headerForegroundColor;
 
     final TextStyle? titleStyle;
-    if (useMaterial3 && (isPortrait || !_isInput)) {
-      titleStyle =
-          pickerTheme.headerHeadlineStyle ?? defaults.headerHeadlineStyle;
-    } else {
+    if (!useMaterial3) {
       titleStyle = isPortrait
           ? theme.textTheme.headlineMedium
           : theme.textTheme.headlineSmall;
+    } else if (isPortrait) {
+      titleStyle =
+          pickerTheme.headerHeadlineStyle ?? defaults.headerHeadlineStyle;
+    } else {
+      // The default style is too large for the narrow header.
+      titleStyle = _isInput
+          ? theme.textTheme.headlineSmall
+          : pickerTheme.headerHeadlineStyle ?? theme.textTheme.headlineSmall;
     }
 
     final textScaler = MediaQuery.textScalerOf(context)
         .clamp(maxScaleFactor: _maxHeaderTextScaleFactor);
-    final scaledTitleSize = MediaQuery.textScalerOf(context)
-        .scale(titleStyle?.fontSize ?? 32);
     final selectedDate = _selectedDate;
 
     final help = Text(
@@ -364,14 +367,22 @@ class _NepaliDatePickerDialogState extends State<NepaliDatePickerDialog> {
       overflow: .ellipsis,
       textScaler: textScaler,
     );
-    final title = Text(
-      selectedDate == null
-          ? ''
-          : _delegate.formatMediumDate(selectedDate, localizations),
-      style: titleStyle?.copyWith(color: foregroundColor),
-      maxLines: isPortrait ? 1 : (scaledTitleSize > 40 ? 3 : 2),
-      overflow: .ellipsis,
-      textScaler: textScaler,
+    final titleText = selectedDate == null
+        ? ''
+        : _delegate.formatMediumDate(selectedDate, localizations);
+    // Shrinks to fit, so that the day is never cut off.
+    final title = FittedBox(
+      fit: .scaleDown,
+      alignment: isPortrait
+          ? AlignmentDirectional.centerStart
+          : AlignmentDirectional.topStart,
+      child: Text(
+        // The weekday has its own line in the narrow landscape header.
+        isPortrait ? titleText : titleText.replaceFirst(', ', ',\n'),
+        semanticsLabel: titleText,
+        style: titleStyle?.copyWith(color: foregroundColor),
+        textScaler: textScaler,
+      ),
     );
     final entryModeButton = switch (_buildEntryModeButton(foregroundColor)) {
       null => null,
@@ -409,14 +420,7 @@ class _NepaliDatePickerDialogState extends State<NepaliDatePickerDialog> {
             const Spacer(),
             Row(
               children: [
-                // The switch leaves no room for a second line of large text.
-                Expanded(
-                  child: FittedBox(
-                    fit: .scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: title,
-                  ),
-                ),
+                Expanded(child: title),
                 ?entryModeButton,
               ],
             ),

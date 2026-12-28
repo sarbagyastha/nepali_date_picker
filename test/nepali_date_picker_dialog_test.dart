@@ -203,6 +203,37 @@ void main() {
     expect(find.textContaining('२०२४'), findsOneWidget);
   });
 
+  for (final entryMode in [
+    DatePickerEntryMode.calendar,
+    DatePickerEntryMode.input,
+  ]) {
+    testWidgets('shows the whole date in landscape, ${entryMode.name}', (
+      tester,
+    ) async {
+      for (final textScale in [1.0, 2.0]) {
+        await tester.pumpWidget(const SizedBox());
+        await _open(
+          tester,
+          size: const Size(800, 400),
+          initialEntryMode: entryMode,
+          initialDate: NepaliDateTime(2081, 1, 12),
+          textScale: textScale,
+        );
+        final title = find.text('Wed,\nBaishakh 12');
+        expect(title, findsOneWidget);
+        // Includes the scale of the FittedBox.
+        final rect = tester.getRect(title);
+        final help = tester.getRect(find.text('Select date'));
+        final calendarSwitch = tester.getRect(
+          find.byType(CalendarSystemSwitch),
+        );
+        expect(rect.width, lessThanOrEqualTo(120.01));
+        expect(rect.top, greaterThanOrEqualTo(help.bottom));
+        expect(rect.bottom, lessThanOrEqualTo(calendarSwitch.top + 0.01));
+      }
+    });
+  }
+
   // A layout overflow is reported as an exception, which fails the test.
   for (final size in const [Size(400, 800), Size(320, 568), Size(800, 400)]) {
     for (final entryMode in DatePickerEntryMode.values) {
