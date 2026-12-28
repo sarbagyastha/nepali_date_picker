@@ -5,14 +5,22 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nepali_utils/nepali_utils.dart';
 
+import 'calendar_system.dart';
 import 'language_source.dart';
 import 'nepali_calendar_delegate.dart';
+import 'overrides/date_picker_dialog.dart';
 
 /// Shows a dialog containing a Material Design date picker
 /// with Bikram Sambat Calendar.
 ///
 /// The returned [Future] resolves to the date selected by the user when the
 /// user confirms the dialog. If the user cancels the dialog, null is returned.
+///
+/// If [showCalendarSwitch] is true, the header has a [CalendarSystemSwitch] to
+/// switch between the Bikram Sambat and the Gregorian calendar. The result is a
+/// [NepaliDateTime] whichever calendar is shown, and so are the dates passed to
+/// [selectableDayPredicate]. Switching keeps the selected day, but discards
+/// typed text that is not a valid date.
 Future<NepaliDateTime?> showNepaliDatePicker({
   required BuildContext context,
   required NepaliDateTime firstDate,
@@ -48,7 +56,97 @@ Future<NepaliDateTime?> showNepaliDatePicker({
 
   /// Where the picker's language is read from.
   LanguageSource languageSource = .app,
+
+  /// Whether to show a [CalendarSystemSwitch] in the header.
+  bool showCalendarSwitch = false,
+
+  /// The calendar shown at first.
+  CalendarSystem initialCalendarSystem = .bs,
+
+  /// Called when another calendar is shown.
+  ValueChanged<CalendarSystem>? onCalendarSystemChanged,
 }) async {
+  final calendarDelegate = NepaliCalendarDelegate(
+    useNepalTime: useNepalTime,
+    languageSource: languageSource,
+  );
+
+  // The dialog of material_ui can't change its calendar or its header.
+  if (showCalendarSwitch || initialCalendarSystem != .bs) {
+    initialDate = initialDate == null
+        ? null
+        : calendarDelegate.dateOnly(initialDate);
+    firstDate = calendarDelegate.dateOnly(firstDate);
+    lastDate = calendarDelegate.dateOnly(lastDate);
+    assert(
+      !lastDate.isBefore(firstDate),
+      'lastDate $lastDate must be on or after firstDate $firstDate.',
+    );
+    assert(
+      initialDate == null || !initialDate.isBefore(firstDate),
+      'initialDate $initialDate must be on or after firstDate $firstDate.',
+    );
+    assert(
+      initialDate == null || !initialDate.isAfter(lastDate),
+      'initialDate $initialDate must be on or before lastDate $lastDate.',
+    );
+    assert(
+      selectableDayPredicate == null ||
+          initialDate == null ||
+          selectableDayPredicate(initialDate),
+      'Provided initialDate $initialDate must satisfy provided '
+      'selectableDayPredicate.',
+    );
+
+    Widget dialog = NepaliDatePickerDialog(
+      calendarDelegate: calendarDelegate,
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
+      currentDate: calendarDelegate.dateOnly(
+        currentDate ?? calendarDelegate.now(),
+      ),
+      showCalendarSwitch: showCalendarSwitch,
+      initialCalendarSystem: initialCalendarSystem,
+      onCalendarSystemChanged: onCalendarSystemChanged,
+      initialEntryMode: initialEntryMode,
+      selectableDayPredicate: selectableDayPredicate,
+      helpText: helpText,
+      cancelText: cancelText,
+      confirmText: confirmText,
+      initialCalendarMode: initialDatePickerMode,
+      errorFormatText: errorFormatText,
+      errorInvalidText: errorInvalidText,
+      fieldHintText: fieldHintText,
+      fieldLabelText: fieldLabelText,
+      keyboardType: keyboardType,
+      onDatePickerModeChange: onDatePickerModeChange,
+      switchToInputEntryModeIcon: switchToInputEntryModeIcon,
+      switchToCalendarEntryModeIcon: switchToCalendarEntryModeIcon,
+    );
+    if (textDirection != null) {
+      dialog = Directionality(textDirection: textDirection, child: dialog);
+    }
+    if (locale ?? DatePickerTheme.of(context).locale case final locale?) {
+      dialog = Localizations.override(
+        context: context,
+        locale: locale,
+        child: dialog,
+      );
+    }
+
+    return showDialog<NepaliDateTime>(
+      context: context,
+      barrierDismissible: barrierDismissible,
+      barrierColor: barrierColor,
+      barrierLabel: barrierLabel,
+      useRootNavigator: useRootNavigator,
+      routeSettings: routeSettings,
+      builder: (context) => builder?.call(context, dialog) ?? dialog,
+      anchorPoint: anchorPoint,
+    );
+  }
+
   final date = await showDatePicker(
     context: context,
     firstDate: firstDate,
@@ -78,10 +176,7 @@ Future<NepaliDateTime?> showNepaliDatePicker({
     onDatePickerModeChange: onDatePickerModeChange,
     switchToInputEntryModeIcon: switchToInputEntryModeIcon,
     switchToCalendarEntryModeIcon: switchToCalendarEntryModeIcon,
-    calendarDelegate: NepaliCalendarDelegate(
-      useNepalTime: useNepalTime,
-      languageSource: languageSource,
-    ),
+    calendarDelegate: calendarDelegate,
   );
 
   return date as NepaliDateTime?;

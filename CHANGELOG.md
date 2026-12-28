@@ -2,6 +2,7 @@
 **Dec 28, 2026**
 - Adds `NepaliDockedDatePicker`, a Material 3 docked date picker that can switch between the Bikram Sambat and the Gregorian calendar.
 - The date field and the calendar of the docked picker follow each other while you type or select a day.
+- Adds `showCalendarSwitch`, `initialCalendarSystem` and `onCalendarSystemChanged` to `showNepaliDatePicker`, to switch between BS and AD in the header of the dialog.
 - Adds `CalendarSystemSwitch`, the BS/AD button, to use in a custom header.
 - Adds `DockedDatePicker` and `DockedDatePickerPanel` for the Gregorian or any other calendar, in `package:nepali_date_picker/docked_date_picker.dart`.
 - Adds `formatMonth` and `fromDateTime` to `NepaliCalendarDelegate`.

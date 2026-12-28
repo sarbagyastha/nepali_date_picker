@@ -71,6 +71,15 @@ final date = await showNepaliDatePicker(
 );
 ```
 
+Pass `showCalendarSwitch: true` to let the user switch between **BS** and **AD** in the header. You always get a `NepaliDateTime`; call `toDateTime()` for the Gregorian date:
+
+```dart
+final date = await showNepaliDatePicker(
+  /* ... */
+  showCalendarSwitch: true,
+);
+```
+
 ### 📆 Date range
 
 ```dart

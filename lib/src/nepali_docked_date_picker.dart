@@ -5,63 +5,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nepali_utils/nepali_utils.dart';
 
+import 'calendar_system.dart';
 import 'docked/docked_date_picker.dart';
+import 'gregorian_delegate.dart';
 import 'language_source.dart';
 import 'nepali_calendar_delegate.dart';
-import 'utils.dart';
-
-/// A calendar that a [NepaliDockedDatePicker] can show.
-enum CalendarSystem {
-  /// The Bikram Sambat calendar.
-  bs,
-
-  /// The Gregorian calendar.
-  ad,
-}
-
-/// A button to switch between the Bikram Sambat and the Gregorian calendar.
-///
-/// [NepaliDockedDatePicker] shows it by default. Use it directly to add it to a
-/// custom [NepaliDockedDatePicker.headerBuilder].
-class const CalendarSystemSwitch({
-  /// The calendar that is selected.
-  required final CalendarSystem value,
-
-  /// Called when the user selects the other calendar.
-  ///
-  /// The button is disabled if this is null.
-  required final ValueChanged<CalendarSystem>? onChanged,
-
-  /// Where the language of the labels is read from.
-  final LanguageSource languageSource = .app,
-  super.key,
-}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final isNepali = languageOf(context, languageSource) == .nepali;
-    final onChanged = this.onChanged;
-
-    return SegmentedButton<CalendarSystem>(
-      showSelectedIcon: false,
-      segments: [
-        ButtonSegment(
-          value: .bs,
-          label: Text(isNepali ? 'बि.सं.' : 'BS'),
-          tooltip: isNepali ? 'बिक्रम सम्बत्' : 'Bikram Sambat',
-        ),
-        ButtonSegment(
-          value: .ad,
-          label: Text(isNepali ? 'ई.सं.' : 'AD'),
-          tooltip: isNepali ? 'ईस्वी सम्बत्' : 'Gregorian',
-        ),
-      ],
-      selected: {value},
-      onSelectionChanged: onChanged == null
-          ? null
-          : (selection) => onChanged(selection.single),
-    );
-  }
-}
 
 /// Signature for a function that builds the header of a
 /// [NepaliDockedDatePicker].
@@ -238,7 +186,7 @@ class _NepaliDockedDatePickerState extends State<NepaliDockedDatePicker> {
     return DockedDatePicker(
       calendarDelegate: switch (_calendarSystem) {
         .bs => delegate,
-        .ad => const _GregorianDelegate(),
+        .ad => const LenientGregorianDelegate(),
       },
       initialDate: initialDate == null ? null : delegate.dateOnly(initialDate),
       firstDate: firstDate,
@@ -280,25 +228,6 @@ class _NepaliDockedDatePickerState extends State<NepaliDockedDatePicker> {
       fieldLabelText: widget.fieldLabelText,
       acceptEmptyDate: widget.acceptEmptyDate,
       focusNode: widget.focusNode,
-    );
-  }
-}
-
-/// A Gregorian calendar that also accepts dates typed with ASCII digits or
-/// slashes in Nepali, where [MaterialLocalizations] only accepts the likes of
-/// `२०२४-०४-२७` although its help text is `yyyy/mm/dd`.
-class const _GregorianDelegate() extends GregorianCalendarDelegate {
-  @override
-  DateTime? parseCompactDate(
-    String? inputString,
-    MaterialLocalizations localizations,
-  ) {
-    if (inputString == null || localizations is! MaterialLocalizationNe) {
-      return super.parseCompactDate(inputString, localizations);
-    }
-    return super.parseCompactDate(
-      toDevanagariDigits(inputString.trim()).replaceAll('/', '-'),
-      localizations,
     );
   }
 }
