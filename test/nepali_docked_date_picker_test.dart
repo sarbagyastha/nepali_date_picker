@@ -26,6 +26,7 @@ Widget _picker({
   NepaliDockedDatePickerHeaderBuilder? headerBuilder,
   bool showCalendarSwitch = true,
   NepaliDateTime? initialDate,
+  bool requireConfirmation = true,
 }) {
   return NepaliDockedDatePicker(
     initialDate: initialDate ?? NepaliDateTime(2081),
@@ -38,6 +39,7 @@ Widget _picker({
     selectableDayPredicate: selectableDayPredicate,
     headerBuilder: headerBuilder,
     showCalendarSwitch: showCalendarSwitch,
+    requireConfirmation: requireConfirmation,
   );
 }
 
@@ -309,5 +311,27 @@ void main() {
     await tester.pumpWidget(_app(_picker(showCalendarSwitch: false)));
     await _open(tester);
     expect(find.byType(CalendarSystemSwitch), findsNothing);
+  });
+
+  testWidgets('a tap picks a BS or AD day without confirmation', (
+    tester,
+  ) async {
+    final dates = <NepaliDateTime>[];
+    await tester.pumpWidget(
+      _app(_picker(onDateChanged: dates.add, requireConfirmation: false)),
+    );
+    await _open(tester);
+    await _tap(tester, '20');
+    expect(_panel, findsNothing);
+    expect(dates.map(_ymd), [(2081, 1, 20)]);
+
+    await _open(tester);
+    await _tap(tester, 'AD');
+    expect(_panel, findsOneWidget);
+    expect(dates, hasLength(1));
+    // 2024-05-15 AD is 2081-02-02 BS.
+    await _tap(tester, '15');
+    expect(_panel, findsNothing);
+    expect(dates.map(_ymd), [(2081, 1, 20), (2081, 2, 2)]);
   });
 }

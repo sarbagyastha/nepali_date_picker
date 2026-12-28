@@ -106,6 +106,15 @@ class const NepaliMonthPickerAnchor({
   /// Decides which months can be picked.
   final bool Function(NepaliDateTime month)? selectableMonthPredicate,
 
+  /// Whether the user has to confirm the month that is selected in the
+  /// docked panel.
+  ///
+  /// If false, the docked panel has no cancel and confirm buttons, and
+  /// selecting a month picks it and closes the docked panel.
+  ///
+  /// Has no effect on the dialog.
+  final bool requireConfirmation = true,
+
   /// The text at the top of the dialog.
   final String? helpText,
 
@@ -188,7 +197,8 @@ class _NepaliMonthPickerAnchorState extends State<NepaliMonthPickerAnchor> {
   }
 }
 
-/// The docked panel, which keeps the selected month until it is confirmed.
+/// The docked panel, which keeps the selected month until it is confirmed, if
+/// that is required.
 class const _DockedMonthPanel({
   required final NepaliMonthPickerAnchor anchor,
   required final NepaliDateTime? month,
@@ -208,6 +218,11 @@ class _DockedMonthPanelState extends State<_DockedMonthPanel> {
     if (!isSameMonth(widget.month, oldWidget.month)) {
       _selectedMonth = widget.month;
     }
+  }
+
+  void _handleMonthSelected(NepaliDateTime month) {
+    setState(() => _selectedMonth = month);
+    if (!widget.anchor.requireConfirmation) widget.onConfirmed(month);
   }
 
   @override
@@ -245,17 +260,21 @@ class _DockedMonthPanelState extends State<_DockedMonthPanel> {
                     selectableMonthPredicate: anchor.selectableMonthPredicate,
                     useNepalTime: anchor.useNepalTime,
                     languageSource: anchor.languageSource,
-                    onMonthChanged: (month) =>
-                        setState(() => _selectedMonth = month),
+                    onMonthChanged: _handleMonthSelected,
                   ),
-                  MonthPickerActions(
-                    cancelText: anchor.cancelText,
-                    confirmText: anchor.confirmText,
-                    onCancel: widget.onCanceled,
-                    onConfirm: selectedMonth == null
-                        ? null
-                        : () => widget.onConfirmed(selectedMonth),
-                  ),
+                  if (anchor.requireConfirmation)
+                    MonthPickerActions(
+                      cancelText: anchor.cancelText,
+                      confirmText: anchor.confirmText,
+                      onCancel: widget.onCanceled,
+                      onConfirm: selectedMonth == null
+                          ? null
+                          : () => widget.onConfirmed(selectedMonth),
+                    )
+                  else
+                    const SizedBox(
+                      height: DockedDatePickerDefaults.bottomPadding,
+                    ),
                 ],
               ),
             ),

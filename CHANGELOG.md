@@ -9,6 +9,7 @@
 - Adds `showNepaliMonthPicker`, a dialog to pick a month and a year, and `NepaliMonthPicker`, the same picker without a dialog.
 - Adds `NepaliMonthPickerField` and `NepaliMonthPickerAnchor`, which open the month picker in a dialog on mobile screens and docked on desktop screens.
 - Adds `DockedDatePicker` and `DockedDatePickerPanel` for the Gregorian or any other calendar, in `package:nepali_date_picker/docked_date_picker.dart`.
+- Adds `requireConfirmation` to the docked date and month pickers. Set it to `false` to pick a day or a month with a single tap, without the Cancel and OK buttons.
 - Adds `formatMonth` and `fromDateTime` to `NepaliCalendarDelegate`.
 - Supports the Material 3 Expressive button styles of `material_ui` in the Material pickers, including the month and year buttons of the docked picker. Opt in with the `variant` of your app's button themes.
 - Fixes `parseCompactDate` rejecting dates with Devanagari digits, such as the ones shown in the input mode of the date picker in Nepali.

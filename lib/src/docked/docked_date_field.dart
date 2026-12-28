@@ -58,6 +58,7 @@ class _DockedDateFieldState extends State<DockedDateField> {
   DateTime? _date;
 
   String _dateText = '';
+  bool _isInitialized = false;
 
   @override
   void initState() {
@@ -68,9 +69,18 @@ class _DockedDateFieldState extends State<DockedDateField> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_controller.text == _dateText) {
+    if (!_isInitialized) {
+      _isInitialized = true;
       _showDate();
+      return;
     }
+    // The language may have changed. The text can't change during the build,
+    // because it would rebuild an enclosing Form.
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+      if (mounted && _controller.text == _dateText) {
+        _showDate();
+      }
+    }, debugLabel: 'DockedDateField.localize');
   }
 
   @override

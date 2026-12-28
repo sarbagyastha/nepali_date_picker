@@ -51,6 +51,7 @@ class NepaliMonthPickerField extends FormField<NepaliDateTime> {
     super.autovalidateMode,
     super.enabled,
     this.selectableMonthPredicate,
+    this.requireConfirmation = true,
     this.helpText,
     this.cancelText,
     this.confirmText,
@@ -102,6 +103,15 @@ class NepaliMonthPickerField extends FormField<NepaliDateTime> {
 
   /// Decides which months can be picked.
   final bool Function(NepaliDateTime month)? selectableMonthPredicate;
+
+  /// Whether the user has to confirm the month that is selected in the
+  /// docked panel.
+  ///
+  /// If false, the docked panel has no cancel and confirm buttons, and
+  /// selecting a month picks it and closes the docked panel.
+  ///
+  /// Has no effect on the dialog.
+  final bool requireConfirmation;
 
   /// The text at the top of the dialog.
   final String? helpText;
@@ -173,6 +183,7 @@ class _NepaliMonthPickerFieldState extends FormFieldState<NepaliDateTime> {
       currentMonth: widget.currentMonth,
       onMonthChanged: _handleMonthChanged,
       selectableMonthPredicate: widget.selectableMonthPredicate,
+      requireConfirmation: widget.requireConfirmation,
       helpText: widget.helpText,
       cancelText: widget.cancelText,
       confirmText: widget.confirmText,

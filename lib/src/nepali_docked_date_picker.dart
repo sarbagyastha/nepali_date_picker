@@ -106,6 +106,13 @@ class const NepaliDockedDatePicker({
   /// closes the picker.
   final NepaliDockedDatePickerHeaderBuilder? headerBuilder,
 
+  /// Whether the user has to confirm the day that is selected in the
+  /// calendar.
+  ///
+  /// If false, the calendar has no cancel and confirm buttons, and selecting a
+  /// day picks it and closes the calendar.
+  final bool requireConfirmation = true,
+
   /// The label of the cancel button.
   final String? cancelText,
 
@@ -197,6 +204,7 @@ class _NepaliDockedDatePickerState extends State<NepaliDockedDatePicker> {
         showCalendarSwitch: widget.showCalendarSwitch,
         headerBuilder: widget.headerBuilder,
       ),
+      requireConfirmation: widget.requireConfirmation,
       cancelText: widget.cancelText,
       confirmText: widget.confirmText,
       errorFormatText: widget.errorFormatText,

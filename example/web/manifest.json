@@ -1,11 +1,11 @@
 {
-    "name": "nepali_date_picker_example",
-    "short_name": "nepali_date_picker_example",
+    "name": "Nepali Date Converter",
+    "short_name": "Nepali Date",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Convert dates between Bikram Sambat and Gregorian.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

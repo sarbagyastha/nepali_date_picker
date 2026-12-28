@@ -29,6 +29,7 @@ Future<void> _pump(
   ValueChanged<NepaliDateTime>? onDateSaved,
   ValueChanged<CalendarSystem>? onCalendarSystemChanged,
   bool Function(NepaliDateTime)? selectableDayPredicate,
+  bool requireConfirmation = true,
   GlobalKey<FormState>? formKey,
   Locale locale = const Locale('en', 'US'),
 }) async {
@@ -59,6 +60,7 @@ Future<void> _pump(
                 onDateSaved: onDateSaved,
                 onCalendarSystemChanged: onCalendarSystemChanged,
                 selectableDayPredicate: selectableDayPredicate,
+                requireConfirmation: requireConfirmation,
               ),
             ),
           ),
@@ -300,6 +302,31 @@ void main() {
     expect(dates.map(_ymd), [(2081, 1, 1)]);
   });
 
+  for (final width in [400.0, 800.0]) {
+    testWidgets('changes the language in a form at width $width', (
+      tester,
+    ) async {
+      _resize(tester, width);
+      final formKey = GlobalKey<FormState>();
+      await _pump(tester, formKey: formKey, canType: true);
+      await _pump(
+        tester,
+        formKey: formKey,
+        canType: true,
+        locale: const Locale('ne', 'NP'),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('२०८१-०१-०१'), findsOneWidget);
+      expect(formKey.currentState!.validate(), isTrue);
+
+      // Text that is not submitted is kept.
+      await tester.enterText(_field, '2081-01');
+      await _pump(tester, formKey: formKey, canType: true);
+      expect(tester.takeException(), isNull);
+      expect(find.text('2081-01'), findsOneWidget);
+    });
+  }
+
   testWidgets('is localized in Nepali', (tester) async {
     _resize(tester, 400);
     await _pump(tester, locale: const Locale('ne', 'NP'));
@@ -308,5 +335,28 @@ void main() {
     await _tap(tester, find.text('ई.सं.'));
     expect(find.text('२०२४-०४-१३'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('only the docked calendar can skip the confirmation', (
+    tester,
+  ) async {
+    _resize(tester, 800);
+    final dates = <NepaliDateTime>[];
+    await _pump(tester, onDateChanged: dates.add, requireConfirmation: false);
+    await _tap(tester, _button);
+    expect(find.text('OK'), findsNothing);
+    await _tap(tester, find.text('20'));
+    expect(_panel, findsNothing);
+    expect(dates.map(_ymd), [(2081, 1, 20)]);
+    expect(find.text('2081-01-20'), findsOneWidget);
+
+    _resize(tester, 400);
+    await tester.pumpAndSettle();
+    await _tap(tester, _button);
+    await _tap(tester, find.text('21'));
+    expect(_dialog, findsOneWidget);
+    expect(dates, hasLength(1));
+    await _tap(tester, find.text('OK'));
+    expect(dates.map(_ymd), [(2081, 1, 20), (2081, 1, 21)]);
   });
 }
